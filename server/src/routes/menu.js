@@ -1,6 +1,7 @@
 import { Router } from 'express';
 import { describeDish, loadCatalog } from '../catalog.js';
 import { buildMenu, replacementProblem } from '../core/planner.js';
+import { portionDish } from '../core/portion.js';
 import { shoppingList } from '../core/shopping.js';
 import { HttpError, isIntInRange } from '../validate.js';
 import { loadPantry } from './pantry.js';
@@ -30,7 +31,12 @@ async function loadContext(db, userId) {
     loadProfile(db, userId),
     loadPantry(db, userId),
   ]);
-  return { ...catalog, profile, pantry };
+  // Страви з порціями під норму цього користувача
+  const portioned = new Map(
+    [...catalog.dishesById].map(([id, dish]) =>
+      [id, portionDish(dish, catalog.ingredientsById, profile)]),
+  );
+  return { ...catalog, baseDishes: [...catalog.dishesById.values()], dishesById: portioned, profile, pantry };
 }
 
 /** Останнє меню користувача або null */
@@ -101,7 +107,7 @@ export function menuRouter(db) {
     const context = await loadContext(db, req.userId);
     const today = todayInKyiv();
     const result = buildMenu({
-      ...context, dishes: [...context.dishesById.values()], today,
+      ...context, dishes: context.baseDishes, today,
     });
     if (!result.ok) {
       const { ok, ...failure } = result;

@@ -1,7 +1,8 @@
 // Складання меню на тиждень.
-// 1) відсіяти небезпечні страви; 2) жадібно обрати найкращі;
+// 1) відсіяти небезпечні страви та підібрати порції; 2) жадібно обрати найкращі;
 // 3) якщо дорого, замінити на дешевші; 4) покращувати замінами, поки оцінка росте.
 import { dishNutrition } from './nutrition.js';
+import { portionDish } from './portion.js';
 import { checkDish } from './safety.js';
 import { scoreDish } from './score.js';
 import { shoppingList } from './shopping.js';
@@ -19,7 +20,8 @@ export function buildMenu(input) {
 
   const safe = dishes
     .filter((d) => checkDish(d, ingredientsById, profile.allergens).safe)
-    .sort((a, b) => a.id - b.id);
+    .sort((a, b) => a.id - b.id)
+    .map((d) => portionDish(d, ingredientsById, profile));
   const candidates = new Map(slots.map((s) => [s, safe.filter((d) => d.mealTypes.includes(s))]));
 
   for (const slot of slots) {

@@ -18,6 +18,11 @@ export default function DishCard({ dish, action }) {
       <p className="mt-1 text-sm text-cocoa-soft">
         {kcal} ккал · Б {protein} г · Ж {fat} г · В {carbs} г
       </p>
+      {dish.portion !== 1 && (
+        <p className="mt-2 self-start rounded-full bg-sand px-3 py-1 text-xs font-medium">
+          Порція ×{dish.portion.toLocaleString('uk-UA')}
+        </p>
+      )}
 
       {!dish.safe && (
         <div className="mt-3 rounded-2xl bg-red-50 px-4 py-2 text-sm text-red-800">

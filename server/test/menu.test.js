@@ -63,6 +63,7 @@ describe('меню', () => {
     expect(menu).toEqual(created.body.menu);
     const list = (await user.get('/api/shopping-list')).body;
     expect(list.total).toBe(menu.totalCost);
+    expect(menu.entries.every((e) => e.dish.portion >= 0.75 && e.dish.portion <= 2)).toBe(true);
     expect(list.items[0]).toEqual(expect.objectContaining({ name: expect.any(String), packs: expect.any(Number) }));
   });
 

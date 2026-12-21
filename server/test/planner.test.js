@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { dishes as dishData, ingredients as ingredientData } from '../db/data.js';
 import { dishNutrition } from '../src/core/nutrition.js';
+import { portionDish } from '../src/core/portion.js';
 import { buildMenu } from '../src/core/planner.js';
 import { checkDish } from '../src/core/safety.js';
 
@@ -63,7 +64,10 @@ describe('buildMenu', () => {
     for (let day = 0; day < 7; day += 1) {
       const carbs = menu.entries
         .filter((e) => e.day === day)
-        .reduce((s, e) => s + dishNutrition(dishesById.get(e.dishId), ingredientsById).carbs, 0);
+        .reduce((s, e) => {
+          const dish = portionDish(dishesById.get(e.dishId), ingredientsById, data.profile);
+          return s + dishNutrition(dish, ingredientsById).carbs;
+        }, 0);
       expect(carbs).toBeLessThanOrEqual(180);
     }
   });
@@ -100,6 +104,22 @@ describe('buildMenu', () => {
 
   it('для того самого входу дає той самий результат', () => {
     expect(buildMenu(input())).toEqual(buildMenu(input()));
+  });
+
+  it('порціями наближає кожен день до норми калорій', () => {
+    const data = input();
+    const menu = buildMenu(data);
+
+    for (let day = 0; day < 7; day += 1) {
+      const kcal = menu.entries
+        .filter((e) => e.day === day)
+        .reduce((s, e) => {
+          const dish = portionDish(dishesById.get(e.dishId), ingredientsById, data.profile);
+          return s + dishNutrition(dish, ingredientsById).kcal;
+        }, 0);
+      expect(kcal).toBeGreaterThan(1750);
+      expect(kcal).toBeLessThan(2250);
+    }
   });
 
   it('використовує те, що є в коморі', () => {

@@ -34,6 +34,7 @@ export function describeDish(dish, ingredientsById, allergens) {
     name: dish.name,
     mealTypes: dish.mealTypes,
     steps: dish.steps,
+    portion: dish.portion ?? 1,
     items: dish.items.map((i) => ({ name: ingredientsById.get(i.ingredientId).name, grams: i.grams })),
     nutrition: Object.fromEntries(
       Object.entries(nutrition).map(([key, value]) => [key, Math.round(value)]),
