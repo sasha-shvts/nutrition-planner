@@ -1,3 +1,4 @@
+import { dishPhoto } from '../dishPhotos.js';
 import { allergenNames, mealNames } from '../food.js';
 import Card from './Card.jsx';
 
@@ -11,8 +12,12 @@ function reasonText({ ingredient, allergen }) {
 // action: додаткова кнопка під карткою (наприклад, «Замінити»)
 export default function DishCard({ dish, action }) {
   const { kcal, protein, fat, carbs } = dish.nutrition;
+  const photo = dishPhoto(dish.name);
   return (
     <Card as="article" className="flex flex-col">
+      {photo && (
+        <img src={photo} alt={dish.name} loading="lazy" className="mb-3 aspect-[4/3] w-full rounded-2xl object-cover" />
+      )}
       <p className="text-xs font-medium text-terracotta">
         {dish.mealTypes.map((type) => mealNames[type]).join(' · ')}
       </p>
