@@ -6,8 +6,9 @@ import { applySchema, seedDatabase } from '../db/seed.js';
 import { createApp } from '../src/app.js';
 
 let app;
+let db;
 beforeAll(async () => {
-  const db = new PGlite();
+  db = new PGlite();
   await applySchema(db);
   await seedDatabase(db);
   app = createApp({ db, jwtSecret: 'test-secret' });
@@ -262,4 +263,22 @@ describe('повторне складання меню', () => {
     }
     expect(shared(menus[0], menus[2])).toBeLessThan(0.6);
   }, 60000);
+});
+
+describe('старе меню', () => {
+  it('не рахує продукти, термін яких уже минув', async () => {
+    const user = await newUser();
+    await user.post('/api/menu/generate');
+    // Меню складене давно
+    await db.query("UPDATE menus SET start_date = DATE '2000-01-01'");
+    const before = (await user.get('/api/shopping-list')).body;
+
+    const item = before.items[0];
+    await user.post('/api/pantry', {
+      ingredientId: item.ingredientId, grams: 100000, expiresAt: '2000-02-01',
+    });
+    const after = (await user.get('/api/shopping-list')).body;
+
+    expect(after).toEqual(before);
+  });
 });

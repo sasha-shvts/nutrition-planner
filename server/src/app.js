@@ -51,8 +51,12 @@ export function createApp({ db, jwtSecret } = {}) {
   app.use((error, req, res, next) => {
     const status = error.status ?? 500;
     if (status >= 500) console.error(error);
-    // Подробиці внутрішніх помилок користувачу не показуємо
-    res.status(status).json({ error: status >= 500 ? 'Помилка на сервері' : error.message });
+    // Подробиці внутрішніх помилок користувачу не показуємо.
+    // error.type ставить розбір тіла запиту, його повідомлення англійські.
+    let message = error.message;
+    if (error.type) message = 'Неправильний формат запиту';
+    if (status >= 500) message = 'Помилка на сервері';
+    res.status(status).json({ error: message });
   });
 
   return app;

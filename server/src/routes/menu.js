@@ -43,7 +43,12 @@ async function loadContext(db, userId, menu) {
         mealsPerDay: menu ? mealsIn(menu) : profile.mealsPerDay,
       })]),
   );
-  return { ...catalog, baseDishes: [...catalog.dishesById.values()], dishesById: portioned, profile, pantry };
+  // У старому меню дати рахуються від його початку, тому прострочене на сьогодні прибираємо тут
+  const today = todayInKyiv();
+  const fresh = pantry.filter((p) => !p.expiresAt || p.expiresAt >= today);
+  return {
+    ...catalog, baseDishes: [...catalog.dishesById.values()], dishesById: portioned, profile, pantry: fresh,
+  };
 }
 
 /** Останнє меню користувача або null */

@@ -8,9 +8,10 @@ function readCredentials(body) {
   const password = body?.password;
   check(/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email), 'Вкажіть правильну пошту');
   // bcrypt враховує лише перші 72 байти
+  check(typeof password === 'string' && password.length >= 8, 'Пароль має містити щонайменше 8 символів');
   check(
-    typeof password === 'string' && password.length >= 8 && Buffer.byteLength(password) <= 72,
-    'Пароль має містити від 8 до 72 символів',
+    Buffer.byteLength(password) <= 72,
+    'Пароль задовгий: не більше 72 латинських або 36 українських літер',
   );
   return { email, password };
 }
