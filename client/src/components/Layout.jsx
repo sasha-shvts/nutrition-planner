@@ -14,9 +14,15 @@ export default function Layout() {
           <Link to="/" className="text-lg font-semibold text-terracotta-dark">
             Планувальник харчування
           </Link>
-          <nav className="flex items-center gap-2 text-sm">
+          <nav className="flex flex-wrap items-center gap-1 text-sm sm:gap-2">
             {isLoggedIn ? (
               <>
+                <NavLink to="/dishes" className={linkClass}>
+                  Страви
+                </NavLink>
+                <NavLink to="/pantry" className={linkClass}>
+                  Комора
+                </NavLink>
                 <NavLink to="/profile" className={linkClass}>
                   Профіль
                 </NavLink>

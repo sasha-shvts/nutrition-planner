@@ -4,17 +4,8 @@ import Button from '../components/Button.jsx';
 import Card from '../components/Card.jsx';
 import Field from '../components/Field.jsx';
 import Message from '../components/Message.jsx';
-
-const allergenNames = {
-  gluten: 'Глютен',
-  lactose: 'Лактоза',
-  nuts: 'Горіхи',
-  peanuts: 'Арахіс',
-  eggs: 'Яйця',
-  fish: 'Риба',
-  seafood: 'Морепродукти',
-  soy: 'Соя',
-};
+import Select from '../components/Select.jsx';
+import { allergenNames } from '../food.js';
 
 // У полях форми числа зберігаються як рядки
 const toForm = (p) => ({ ...p, dailyCarbLimit: p.dailyCarbLimit ?? '' });
@@ -112,17 +103,14 @@ export default function Profile() {
           max: 100000,
           step: 'any',
         })}
-        <label className="block">
-          <span className="text-sm font-medium">Прийомів їжі на день</span>
-          <select
-            className="mt-1 w-full rounded-2xl border border-sand bg-white px-4 py-2.5"
-            value={form.mealsPerDay}
-            onChange={(e) => update({ mealsPerDay: e.target.value })}
-          >
-            <option value="3">3</option>
-            <option value="4">4</option>
-          </select>
-        </label>
+        <Select
+          label="Прийомів їжі на день"
+          value={form.mealsPerDay}
+          onChange={(e) => update({ mealsPerDay: e.target.value })}
+        >
+          <option value="3">3</option>
+          <option value="4">4</option>
+        </Select>
       </Card>
 
       <Message>{error}</Message>
