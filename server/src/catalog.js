@@ -1,6 +1,6 @@
 // Завантажує довідник інгредієнтів і страв у вигляді, який розуміє алгоритм.
 import { dishNutrition } from './core/nutrition.js';
-import { checkDish } from './core/safety.js';
+import { bannedIngredients, checkDish } from './core/safety.js';
 
 export async function loadCatalog(db) {
   const [ingredients, parts, dishes, items] = await Promise.all([
@@ -27,7 +27,7 @@ export async function loadCatalog(db) {
 }
 
 /** Страва у вигляді для інтерфейсу: склад, поживність і перевірка безпеки */
-export function describeDish(dish, ingredientsById, allergens) {
+export function describeDish(dish, ingredientsById, profile) {
   const nutrition = dishNutrition(dish, ingredientsById);
   return {
     id: dish.id,
@@ -39,6 +39,6 @@ export function describeDish(dish, ingredientsById, allergens) {
     nutrition: Object.fromEntries(
       Object.entries(nutrition).map(([key, value]) => [key, Math.round(value)]),
     ),
-    ...checkDish(dish, ingredientsById, allergens),
+    ...checkDish(dish, ingredientsById, profile.allergens, bannedIngredients(profile, ingredientsById)),
   };
 }

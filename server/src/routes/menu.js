@@ -8,7 +8,7 @@ import { HttpError, isIntInRange } from '../validate.js';
 import { loadPantry } from './pantry.js';
 import { loadProfile } from './profile.js';
 
-const SLOT_NAMES = { breakfast: 'сніданку', lunch: 'обіду', dinner: 'вечері', snack: 'перекусу' };
+const SLOT_NAMES = { breakfast: 'сніданку', lunch: 'обіду', dinner: 'вечері', snack: 'перекусу', snack2: 'перекусу' };
 
 const FAILURES = {
   no_safe_dish: ({ slot }) => `Немає жодної безпечної страви для ${SLOT_NAMES[slot]}.`,
@@ -47,7 +47,7 @@ async function loadMenu(db, userId) {
             e.id, e.day, e.slot, e.dish_id AS "dishId"
      FROM menus m JOIN menu_entries e ON e.menu_id = m.id
      WHERE m.id = (SELECT max(id) FROM menus WHERE user_id = $1)
-     ORDER BY e.day, array_position(ARRAY['breakfast','lunch','dinner','snack'], e.slot)`,
+     ORDER BY e.day, e.id`,
     [userId],
   );
   return rows.length ? { startDate: rows[0].startDate, entries: rows } : null;
@@ -57,7 +57,7 @@ async function loadMenu(db, userId) {
 function buildShoppingList(context, menu) {
   const { dishesById, ingredientsById, profile, pantry } = context;
   const safe = menu.entries.filter((e) =>
-    describeDish(dishesById.get(e.dishId), ingredientsById, profile.allergens).safe);
+    describeDish(dishesById.get(e.dishId), ingredientsById, profile).safe);
   const list = shoppingList(safe, dishesById, ingredientsById, pantry, menu.startDate);
 
   return {
@@ -84,7 +84,7 @@ function presentMenu(context, menu) {
     weeklyBudget: profile.weeklyBudget,
     entries: menu.entries.map(({ id, day, slot, dishId }) => ({
       id, day, slot,
-      dish: describeDish(dishesById.get(dishId), ingredientsById, profile.allergens),
+      dish: describeDish(dishesById.get(dishId), ingredientsById, profile),
     })),
   };
 }
@@ -140,7 +140,7 @@ export function menuRouter(db) {
     const context = await loadContext(db, req.userId);
     const options = [...context.dishesById.values()]
       .filter((d) => d.id !== menu.entries[index].dishId && !problemFor(context, menu, index, d))
-      .map((d) => describeDish(d, context.ingredientsById, context.profile.allergens))
+      .map((d) => describeDish(d, context.ingredientsById, context.profile))
       .sort((a, b) => a.name.localeCompare(b.name, 'uk'));
     res.json(options);
   });

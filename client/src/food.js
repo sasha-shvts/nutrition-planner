@@ -16,6 +16,9 @@ export const mealNames = {
   snack: 'Перекус',
 };
 
+/** Назва прийому їжі в меню: другий перекус називається так само, як перший */
+export const slotName = (slot) => mealNames[slot === 'snack2' ? 'snack' : slot];
+
 const SOON_DAYS = 3;
 
 /** Сьогоднішня дата у форматі РРРР-ММ-ДД за часом пристрою */
@@ -37,6 +40,15 @@ export function filterDishes(dishes, { query = '', mealType = '', safeOnly = fal
       (!mealType || dish.mealTypes.includes(mealType)) &&
       (!text || matches(dish.name) || dish.items.some((item) => matches(item.name))),
   );
+}
+
+/** До 8 продуктів, назва яких містить запит і які ще не виключені */
+export function searchProducts(products, query, excluded) {
+  const text = query.trim().toLocaleLowerCase('uk');
+  if (!text) return [];
+  return products
+    .filter((p) => !excluded.includes(p.id) && p.name.toLocaleLowerCase('uk').includes(text))
+    .slice(0, 8);
 }
 
 export function sumNutrition(entries) {

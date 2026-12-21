@@ -3,6 +3,8 @@ import Card from './Card.jsx';
 
 function reasonText({ ingredient, allergen }) {
   if (allergen === 'unknown') return `${ingredient}: невідомий склад`;
+  if (allergen === 'excluded') return `${ingredient}: ви виключили цей продукт`;
+  if (allergen === 'diabetes') return `${ingredient}: доданий цукор (режим «Діабет»)`;
   return `${ingredient}: ${allergenNames[allergen].toLowerCase()}`;
 }
 

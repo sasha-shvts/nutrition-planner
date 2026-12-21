@@ -1,10 +1,24 @@
 // Фільтр безпеки: чи містить страва заборонені алергени, зокрема приховані.
 
+// Спрощений перелік доданого цукру для режиму «Діабет»
+const DIABETES_PRODUCTS = ['Цукор', 'Мед', 'Родзинки'];
+
+/** Продукти, заборонені саме цьому користувачу: Map id → причина */
+export function bannedIngredients({ excludedIngredients = [], diabetes = false }, ingredientsById) {
+  const banned = new Map(excludedIngredients.map((id) => [id, 'excluded']));
+  if (diabetes) {
+    for (const { id, name } of ingredientsById.values()) {
+      if (DIABETES_PRODUCTS.includes(name)) banned.set(id, 'diabetes');
+    }
+  }
+  return banned;
+}
+
 /**
  * Обходить склад кожного інгредієнта в глибину.
  * @returns {{safe: boolean, reasons: {ingredient: string, allergen: string, path: string[]}[]}}
  */
-export function checkDish(dish, ingredientsById, forbidden) {
+export function checkDish(dish, ingredientsById, forbidden, bannedById = new Map()) {
   const banned = new Set(forbidden);
   const reasons = [];
 
@@ -22,6 +36,7 @@ export function checkDish(dish, ingredientsById, forbidden) {
     }
 
     ingredient.allergens.filter((a) => banned.has(a)).forEach(addReason);
+    if (bannedById.has(id)) addReason(bannedById.get(id));
 
     visiting.add(id);
     for (const partId of ingredient.partIds) visit(partId, currentPath, visiting);

@@ -80,14 +80,15 @@ describe('профіль', () => {
     const user = await newUser();
     expect((await user.get('/api/profile')).body).toEqual({
       allergens: [], dailyKcal: 2000, dailyCarbLimit: null, mealsPerDay: 3, weeklyBudget: 2000,
+      excludedIngredients: [], diabetes: false,
     });
 
     expect((await user.put('/api/profile', profile)).status).toBe(200);
-    expect((await user.get('/api/profile')).body).toEqual(profile);
+    expect((await user.get('/api/profile')).body).toEqual({ ...profile, excludedIngredients: [], diabetes: false });
   });
 
   it.each([
-    { allergens: ['dust'] }, { mealsPerDay: 5 }, { dailyKcal: -1 },
+    { allergens: ['dust'] }, { mealsPerDay: 6 }, { dailyKcal: -1 },
     { weeklyBudget: 0 }, { dailyCarbLimit: 'багато' },
   ])('відхиляє %o', async (change) => {
     const user = await newUser();

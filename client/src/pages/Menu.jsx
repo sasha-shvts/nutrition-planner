@@ -5,7 +5,7 @@ import Card from '../components/Card.jsx';
 import DishCard from '../components/DishCard.jsx';
 import Message from '../components/Message.jsx';
 import ReplaceDialog from '../components/ReplaceDialog.jsx';
-import { dayTitle, mealNames, money, shortDay, startDay, sumNutrition, todayString } from '../food.js';
+import { dayTitle, money, shortDay, slotName, startDay, sumNutrition, todayString } from '../food.js';
 
 export default function Menu() {
   const [menu, setMenu] = useState(undefined);
@@ -95,11 +95,11 @@ export default function Menu() {
             За день: {total.kcal} ккал · Б {total.protein} г · Ж {total.fat} г · В {total.carbs} г
           </p>
           <div
-            className={`mt-3 grid gap-4 sm:grid-cols-2 ${entries.length === 4 ? 'lg:grid-cols-4' : 'lg:grid-cols-3'}`}
+            className={`mt-3 grid gap-4 sm:grid-cols-2 ${entries.length === 4 ? 'lg:grid-cols-4' : entries.length === 2 ? '' : 'lg:grid-cols-3'}`}
           >
             {entries.map((entry) => (
               <div key={entry.id} className="flex flex-col">
-                <p className="mb-1 text-sm font-medium">{mealNames[entry.slot]}</p>
+                <p className="mb-1 text-sm font-medium">{slotName(entry.slot)}</p>
                 <DishCard
                   dish={entry.dish}
                   action={

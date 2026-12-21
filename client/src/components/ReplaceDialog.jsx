@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { api } from '../api.js';
-import { filterDishes, mealNames } from '../food.js';
+import { filterDishes, slotName } from '../food.js';
 import Button from './Button.jsx';
 import DishCard from './DishCard.jsx';
 import Field from './Field.jsx';
@@ -38,7 +38,7 @@ export default function ReplaceDialog({ entry, onReplaced, onClose }) {
     >
       <div className="flex items-start justify-between gap-3">
         <h2 id="replace-title" className="text-xl font-bold">
-          Чим замінити «{entry.dish.name}» ({mealNames[entry.slot].toLowerCase()})
+          Чим замінити «{entry.dish.name}» ({slotName(entry.slot).toLowerCase()})
         </h2>
         <Button type="button" variant="secondary" onClick={onClose}>
           Закрити

@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { api } from '../api.js';
 import Button from '../components/Button.jsx';
 import Card from '../components/Card.jsx';
+import ExcludedProducts from '../components/ExcludedProducts.jsx';
 import Field from '../components/Field.jsx';
 import Message from '../components/Message.jsx';
 import Select from '../components/Select.jsx';
@@ -15,6 +16,8 @@ const toProfile = (f) => ({
   dailyCarbLimit: f.dailyCarbLimit === '' ? null : Number(f.dailyCarbLimit),
   mealsPerDay: Number(f.mealsPerDay),
   weeklyBudget: Number(f.weeklyBudget),
+  excludedIngredients: f.excludedIngredients,
+  diabetes: f.diabetes,
 });
 
 export default function Profile() {
@@ -94,9 +97,38 @@ export default function Profile() {
         </div>
       </Card>
 
+      <Card>
+        <ExcludedProducts
+          selected={form.excludedIngredients}
+          onChange={(excludedIngredients) => update({ excludedIngredients })}
+        />
+      </Card>
+
+      <Card>
+        <label className="flex cursor-pointer items-center gap-3 font-semibold">
+          <input
+            type="checkbox"
+            className="size-5 accent-terracotta"
+            checked={form.diabetes}
+            onChange={(e) => update({ diabetes: e.target.checked })}
+          />
+          Діабет
+        </label>
+        {form.diabetes && (
+          <p className="mt-2 text-sm text-cocoa-soft">
+            Страви з цукром, медом і родзинками не пропонуватимуться. Вкажіть нижче денний ліміт
+            вуглеводів, який визначив ваш лікар. Сайт не замінює медичної консультації.
+          </p>
+        )}
+      </Card>
+
       <Card className="grid gap-4 sm:grid-cols-2">
         {number('dailyKcal', 'Калорії за день, ккал', { required: true, min: 1000, max: 6000 })}
-        {number('dailyCarbLimit', 'Ліміт вуглеводів за день, г (необов’язково)', { min: 1, max: 1000 })}
+        {number(
+          'dailyCarbLimit',
+          form.diabetes ? 'Ліміт вуглеводів за день, г' : 'Ліміт вуглеводів за день, г (необов’язково)',
+          { min: 1, max: 1000, required: form.diabetes },
+        )}
         {number('weeklyBudget', 'Бюджет на тиждень, грн', {
           required: true,
           min: 1,
@@ -108,8 +140,10 @@ export default function Profile() {
           value={form.mealsPerDay}
           onChange={(e) => update({ mealsPerDay: e.target.value })}
         >
+          <option value="2">2</option>
           <option value="3">3</option>
           <option value="4">4</option>
+          <option value="5">5</option>
         </Select>
       </Card>
 

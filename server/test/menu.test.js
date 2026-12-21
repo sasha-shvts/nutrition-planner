@@ -127,3 +127,69 @@ describe('меню', () => {
     expect((await stranger.put(url, { dishId: 1 })).status).toBe(404);
   });
 });
+
+describe('2–5 прийомів їжі', () => {
+  it.each([
+    [2, ['breakfast', 'dinner']],
+    [5, ['breakfast', 'snack', 'lunch', 'snack2', 'dinner']],
+  ])('складає меню на %i прийоми їжі по порядку дня', async (mealsPerDay, slots) => {
+    const user = await newUser({ mealsPerDay });
+    const { status, body } = await user.post('/api/menu/generate');
+
+    expect(status).toBe(201);
+    expect(body.menu.entries).toHaveLength(7 * mealsPerDay);
+    expect(body.menu.entries.slice(0, mealsPerDay).map((e) => e.slot)).toEqual(slots);
+  }, 20000);
+
+  it('дозволяє замінити другий перекус іншим перекусом', async () => {
+    const user = await newUser({ mealsPerDay: 5 });
+    const { body } = await user.post('/api/menu/generate');
+    const entry = body.menu.entries.find((e) => e.slot === 'snack2');
+    const alternatives = (await user.get(`/api/menu/entries/${entry.id}/alternatives`)).body;
+
+    expect(alternatives.length).toBeGreaterThan(0);
+    expect(alternatives.every((d) => d.mealTypes.includes('snack'))).toBe(true);
+    const res = await user.put(`/api/menu/entries/${entry.id}`, { dishId: alternatives[0].id });
+    expect(res.status).toBe(200);
+  }, 20000);
+});
+
+describe('свої виключення та діабет', () => {
+  const idOf = async (user, name) =>
+    (await user.get('/api/ingredients')).body.find((i) => i.name === name).id;
+
+  it('меню обходить виключені продукти, навіть приховані', async () => {
+    const user = await newUser();
+    const excludedIngredients = [await idOf(user, 'Помідори'), await idOf(user, 'Куряче філе')];
+    await user.put('/api/profile', { ...base, excludedIngredients });
+
+    const { body } = await user.get('/api/dishes');
+    const paste = body.find((d) => d.name === 'Паста з томатним соусом');
+    expect(paste.safe).toBe(false);
+    expect(paste.reasons.map((r) => r.path)).toContainEqual(['Томатна паста', 'Помідори']);
+
+    const menu = (await user.post('/api/menu/generate')).body.menu;
+    const names = menu.entries.flatMap((e) => e.dish.items.map((i) => i.name));
+    for (const name of ['Помідори', 'Томатна паста', 'Куряче філе']) expect(names).not.toContain(name);
+  }, 20000);
+
+  it('при діабеті вимагає ліміт вуглеводів', async () => {
+    const user = await newUser();
+    const res = await user.put('/api/profile', { ...base, diabetes: true });
+    expect(res.status).toBe(400);
+    expect(res.body.error).toMatch(/ліміт вуглеводів/);
+  });
+
+  it.each([150, 200, 250])('при діабеті складає меню в межах %i г вуглеводів', async (limit) => {
+    const user = await newUser({ diabetes: true, dailyCarbLimit: limit, mealsPerDay: 4 });
+    const { status, body } = await user.post('/api/menu/generate');
+    expect(status).toBe(201);
+    for (let day = 0; day < 7; day += 1) {
+      const entries = body.menu.entries.filter((e) => e.day === day);
+      // +2 г на округлення поживності страв
+      expect(entries.reduce((s, e) => s + e.dish.nutrition.carbs, 0)).toBeLessThanOrEqual(limit + 2);
+      const names = entries.flatMap((e) => e.dish.items.map((i) => i.name));
+      for (const name of ['Мед', 'Цукор', 'Родзинки', 'Гранола з горіхами']) expect(names).not.toContain(name);
+    }
+  }, 20000);
+});

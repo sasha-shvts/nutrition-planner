@@ -3,26 +3,35 @@
 // 3) якщо дорого, замінити на дешевші; 4) покращувати замінами, поки оцінка росте.
 import { dishNutrition } from './nutrition.js';
 import { portionDish } from './portion.js';
-import { checkDish } from './safety.js';
+import { bannedIngredients, checkDish } from './safety.js';
 import { scoreDish } from './score.js';
 import { shoppingList } from './shopping.js';
 import { createStock } from './stock.js';
 
 const DAYS = 7;
-const SLOTS = ['breakfast', 'lunch', 'dinner', 'snack'];
+// Прийоми їжі в порядку дня залежно від їх кількості
+const SLOTS = {
+  2: ['breakfast', 'dinner'],
+  3: ['breakfast', 'lunch', 'dinner'],
+  4: ['breakfast', 'lunch', 'dinner', 'snack'],
+  5: ['breakfast', 'snack', 'lunch', 'snack2', 'dinner'],
+};
+// Другий перекус бере страви з тих самих, що й перший
+const mealType = (slot) => (slot === 'snack2' ? 'snack' : slot);
 export const MAX_REPEATS = 3;
 const MAX_PASSES = 200;
 
 export function buildMenu(input) {
   const { dishes, ingredientsById, profile } = input;
-  const slots = SLOTS.slice(0, profile.mealsPerDay);
+  const slots = SLOTS[profile.mealsPerDay];
   const carbLimit = profile.dailyCarbLimit ?? Infinity;
 
+  const banned = bannedIngredients(profile, ingredientsById);
   const safe = dishes
-    .filter((d) => checkDish(d, ingredientsById, profile.allergens).safe)
+    .filter((d) => checkDish(d, ingredientsById, profile.allergens, banned).safe)
     .sort((a, b) => a.id - b.id)
     .map((d) => portionDish(d, ingredientsById, profile));
-  const candidates = new Map(slots.map((s) => [s, safe.filter((d) => d.mealTypes.includes(s))]));
+  const candidates = new Map(slots.map((s) => [s, safe.filter((d) => d.mealTypes.includes(mealType(s)))]));
 
   for (const slot of slots) {
     const count = candidates.get(slot).length;
@@ -157,8 +166,9 @@ const canReplace = ({ carbs, carbLimit }, entries, index, dish) =>
  */
 export function replacementProblem(context, entries, index, dish) {
   const { dishesById, ingredientsById, profile } = context;
-  if (!dish.mealTypes.includes(entries[index].slot)) return 'slot';
-  if (!checkDish(dish, ingredientsById, profile.allergens).safe) return 'unsafe';
+  if (!dish.mealTypes.includes(mealType(entries[index].slot))) return 'slot';
+  const banned = bannedIngredients(profile, ingredientsById);
+  if (!checkDish(dish, ingredientsById, profile.allergens, banned).safe) return 'unsafe';
 
   const carbs = new Map(
     [...dishesById.values()].map((d) => [d.id, dishNutrition(d, ingredientsById).carbs]),

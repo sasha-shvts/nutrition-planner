@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { expiryStatus, filterDishes } from '../src/food.js';
+import { expiryStatus, filterDishes, searchProducts } from '../src/food.js';
 
 describe('expiryStatus', () => {
   const today = '2026-12-21';
@@ -29,5 +29,14 @@ describe('filterDishes', () => {
   it('фільтрує за прийомом їжі та безпекою', () => {
     expect(names({ mealType: 'breakfast' })).toEqual(['Сирники']);
     expect(names({ safeOnly: true })).toEqual(['Борщ']);
+  });
+});
+
+describe('searchProducts', () => {
+  const products = [{ id: 1, name: 'Куряче філе' }, { id: 2, name: 'Мед' }, { id: 3, name: 'Кукурудза' }];
+
+  it('шукає за частиною назви без урахування регістру й без уже виключених', () => {
+    expect(searchProducts(products, ' КУ ', [3]).map((p) => p.id)).toEqual([1]);
+    expect(searchProducts(products, '', [])).toEqual([]);
   });
 });

@@ -12,7 +12,7 @@ export function dishesRouter(db) {
     ]);
     res.json(
       [...dishesById.values()]
-        .map((dish) => describeDish(dish, ingredientsById, profile.allergens))
+        .map((dish) => describeDish(dish, ingredientsById, profile))
         .sort((a, b) => a.name.localeCompare(b.name, 'uk')),
     );
   });

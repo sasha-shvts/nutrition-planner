@@ -10,7 +10,7 @@ CREATE TABLE IF NOT EXISTS profiles (
   allergens        TEXT[] NOT NULL DEFAULT '{}',
   daily_kcal       INTEGER NOT NULL DEFAULT 2000 CHECK (daily_kcal > 0),
   daily_carb_limit INTEGER CHECK (daily_carb_limit > 0),
-  meals_per_day    INTEGER NOT NULL DEFAULT 3 CHECK (meals_per_day IN (3, 4)),
+  meals_per_day    INTEGER NOT NULL DEFAULT 3 CHECK (meals_per_day BETWEEN 2 AND 5),
   weekly_budget    NUMERIC(10, 2) NOT NULL DEFAULT 2000 CHECK (weekly_budget > 0)
 );
 
@@ -66,10 +66,21 @@ CREATE TABLE IF NOT EXISTS menu_entries (
   id      SERIAL PRIMARY KEY,
   menu_id INTEGER NOT NULL REFERENCES menus(id) ON DELETE CASCADE,
   day     INTEGER NOT NULL CHECK (day BETWEEN 0 AND 6),
-  slot    TEXT NOT NULL CHECK (slot IN ('breakfast', 'lunch', 'dinner', 'snack')),
+  slot    TEXT NOT NULL CHECK (slot IN ('breakfast', 'lunch', 'dinner', 'snack', 'snack2')),
   dish_id INTEGER NOT NULL REFERENCES dishes(id),
   UNIQUE (menu_id, day, slot)
 );
 
 -- Перший день меню: від нього рахуються терміни придатності
 ALTER TABLE menus ADD COLUMN IF NOT EXISTS start_date DATE NOT NULL DEFAULT CURRENT_DATE;
+
+-- Від 2 до 5 прийомів їжі: оновлюємо обмеження в уже створених таблицях
+ALTER TABLE profiles DROP CONSTRAINT IF EXISTS profiles_meals_per_day_check;
+ALTER TABLE profiles ADD CONSTRAINT profiles_meals_per_day_check CHECK (meals_per_day BETWEEN 2 AND 5);
+ALTER TABLE menu_entries DROP CONSTRAINT IF EXISTS menu_entries_slot_check;
+ALTER TABLE menu_entries ADD CONSTRAINT menu_entries_slot_check
+  CHECK (slot IN ('breakfast', 'lunch', 'dinner', 'snack', 'snack2'));
+
+-- Власні виключення продуктів і режим «Діабет»
+ALTER TABLE profiles ADD COLUMN IF NOT EXISTS excluded_ingredients INTEGER[] NOT NULL DEFAULT '{}';
+ALTER TABLE profiles ADD COLUMN IF NOT EXISTS diabetes BOOLEAN NOT NULL DEFAULT FALSE;
