@@ -17,6 +17,12 @@ export default function Layout() {
           <nav className="flex flex-wrap items-center gap-1 text-sm sm:gap-2">
             {isLoggedIn ? (
               <>
+                <NavLink to="/menu" className={linkClass}>
+                  Меню
+                </NavLink>
+                <NavLink to="/shopping" className={linkClass}>
+                  Покупки
+                </NavLink>
                 <NavLink to="/dishes" className={linkClass}>
                   Страви
                 </NavLink>

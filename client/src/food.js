@@ -38,3 +38,22 @@ export function filterDishes(dishes, { query = '', mealType = '', safeOnly = fal
       (!text || matches(dish.name) || dish.items.some((item) => matches(item.name))),
   );
 }
+
+export function sumNutrition(entries) {
+  const total = { kcal: 0, protein: 0, fat: 0, carbs: 0 };
+  for (const { dish } of entries) {
+    for (const key of Object.keys(total)) total[key] += dish.nutrition[key];
+  }
+  return total;
+}
+
+const dayNames = ['Неділя', 'Понеділок', 'Вівторок', 'Середа', 'Четвер', 'Пʼятниця', 'Субота'];
+
+export function dayTitle(startDate, day) {
+  const date = new Date(`${startDate}T00:00:00Z`);
+  date.setUTCDate(date.getUTCDate() + day);
+  const [, month, number] = date.toISOString().slice(0, 10).split('-');
+  return `${dayNames[date.getUTCDay()]}, ${number}.${month}`;
+}
+
+export const money = (value) => `${value.toLocaleString('uk-UA', { maximumFractionDigits: 2 })} грн`;

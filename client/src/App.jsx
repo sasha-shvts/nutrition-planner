@@ -4,9 +4,11 @@ import Layout from './components/Layout.jsx';
 import Dishes from './pages/Dishes.jsx';
 import Home from './pages/Home.jsx';
 import Login from './pages/Login.jsx';
+import Menu from './pages/Menu.jsx';
 import Pantry from './pages/Pantry.jsx';
 import Profile from './pages/Profile.jsx';
 import Register from './pages/Register.jsx';
+import ShoppingList from './pages/ShoppingList.jsx';
 
 export default function App() {
   return (
@@ -18,6 +20,8 @@ export default function App() {
           <Route path="/register" element={<Register />} />
           <Route element={<RequireAuth />}>
             <Route path="/profile" element={<Profile />} />
+            <Route path="/menu" element={<Menu />} />
+            <Route path="/shopping" element={<ShoppingList />} />
             <Route path="/pantry" element={<Pantry />} />
             <Route path="/dishes" element={<Dishes />} />
           </Route>

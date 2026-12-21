@@ -18,7 +18,12 @@ export default function Home() {
 
       <div className="mt-5 flex flex-wrap gap-3">
         {isLoggedIn ? (
-          <Button to="/profile">Мої обмеження</Button>
+          <>
+            <Button to="/menu">Моє меню</Button>
+            <Button to="/profile" variant="secondary">
+              Мої обмеження
+            </Button>
+          </>
         ) : (
           <>
             <Button to="/register">Почати</Button>
