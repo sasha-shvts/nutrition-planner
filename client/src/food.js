@@ -100,6 +100,11 @@ export function cookNotice(used) {
   return `З комори списано: ${used.map((u) => `${u.name} ${u.grams} г`).join(', ')}.`;
 }
 
+export function uncookNotice(returned) {
+  if (returned.length === 0) return 'Скасовано. Повертати в комору нічого.';
+  return `Скасовано. У комору повернуто: ${returned.map((r) => `${r.name} ${r.grams} г`).join(', ')}.`;
+}
+
 /** Тиждень для друку: по одному рядку на день */
 export const weekRows = ({ startDate, entries }) =>
   [0, 1, 2, 3, 4, 5, 6].map((day) => {

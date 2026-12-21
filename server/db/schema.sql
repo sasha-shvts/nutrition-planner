@@ -93,6 +93,8 @@ CREATE TABLE IF NOT EXISTS hidden_dishes (
 
 -- Страву вже приготували, її продукти списано з комори
 ALTER TABLE menu_entries ADD COLUMN IF NOT EXISTS cooked BOOLEAN NOT NULL DEFAULT FALSE;
+-- Що саме списано, щоб позначку можна було скасувати
+ALTER TABLE menu_entries ADD COLUMN IF NOT EXISTS cooked_used JSONB;
 
 -- Власні виключення продуктів і режим «Діабет»
 ALTER TABLE profiles ADD COLUMN IF NOT EXISTS excluded_ingredients INTEGER[] NOT NULL DEFAULT '{}';

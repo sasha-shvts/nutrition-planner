@@ -62,7 +62,8 @@ async function loadContext(db, userId, menu) {
 async function loadMenu(db, userId) {
   const { rows } = await db.query(
     `SELECT m.id AS "menuId", to_char(m.start_date, 'YYYY-MM-DD') AS "startDate",
-            e.id, e.day, e.slot, e.dish_id AS "dishId", e.cooked
+            e.id, e.day, e.slot, e.dish_id AS "dishId", e.cooked,
+            e.cooked_used AS "cookedUsed"
      FROM menus m JOIN menu_entries e ON e.menu_id = m.id
      WHERE m.id = (SELECT max(id) FROM menus WHERE user_id = $1)
      ORDER BY e.day, e.id`,
@@ -191,14 +192,15 @@ export function menuRouter(db) {
     checkNotCooked(menu, index);
     const context = await loadContext(db, req.userId, menu);
     const entry = menu.entries[index];
-    const { changes, used } = consumePantry(
+    const { changes, used, taken } = consumePantry(
       context.pantry, context.dishesById.get(entry.dishId).items, todayInKyiv(),
     );
 
     // Один запит: позначка й комора змінюються разом, а повторне натискання нічого не списує
     const { rows } = await db.query(
       `WITH mark AS (
-         UPDATE menu_entries SET cooked = TRUE WHERE id = $1 AND NOT cooked RETURNING id
+         UPDATE menu_entries SET cooked = TRUE, cooked_used = $3::jsonb
+         WHERE id = $1 AND NOT cooked RETURNING id
        ), change AS (
          SELECT c.id, c.grams FROM json_to_recordset($2::json) AS c(id int, grams int), mark
        ), removed AS (
@@ -207,7 +209,7 @@ export function menuRouter(db) {
          UPDATE pantry_items p SET grams = c.grams FROM change c WHERE p.id = c.id AND c.grams > 0
        )
        SELECT id FROM mark`,
-      [entry.id, JSON.stringify(changes)],
+      [entry.id, JSON.stringify(changes), JSON.stringify(taken)],
     );
     if (rows.length === 0) throw new HttpError(409, 'Цю страву вже приготовано');
 
@@ -219,6 +221,50 @@ export function menuRouter(db) {
       menu: presentMenu(updatedContext, updatedMenu),
       used: used.map(({ ingredientId, grams }) => ({
         name: context.ingredientsById.get(ingredientId).name, grams,
+      })),
+    });
+  });
+
+  router.delete('/entries/:id/cook', async (req, res) => {
+    const { menu, index } = await findEntry(db, req.userId, req.params.id);
+    const entry = menu.entries[index];
+    // Однаковий продукт з однаковим терміном повертаємо одним записом
+    const lots = new Map();
+    for (const { ingredientId, grams, expiresAt } of entry.cookedUsed ?? []) {
+      const key = `${ingredientId} ${expiresAt}`;
+      lots.set(key, { ingredientId, expiresAt, grams: grams + (lots.get(key)?.grams ?? 0) });
+    }
+
+    // Один запит: позначка знімається разом із поверненням, і лише один раз
+    const { rows } = await db.query(
+      `WITH mark AS (
+         UPDATE menu_entries SET cooked = FALSE, cooked_used = NULL
+         WHERE id = $1 AND cooked RETURNING id
+       ), back AS (
+         SELECT b.*, (SELECT min(p.id) FROM pantry_items p
+                      WHERE p.user_id = $2 AND p.ingredient_id = b."ingredientId"
+                        AND p.expires_at IS NOT DISTINCT FROM b."expiresAt") AS pantry_id
+         FROM json_to_recordset($3::json) AS b("ingredientId" int, grams int, "expiresAt" date), mark
+       ), updated AS (
+         UPDATE pantry_items p SET grams = p.grams + b.grams FROM back b WHERE p.id = b.pantry_id
+       ), inserted AS (
+         INSERT INTO pantry_items (user_id, ingredient_id, grams, expires_at)
+         SELECT $2, "ingredientId", grams, "expiresAt" FROM back WHERE pantry_id IS NULL
+       )
+       SELECT id FROM mark`,
+      [entry.id, req.userId, JSON.stringify([...lots.values()])],
+    );
+    if (rows.length === 0) throw new HttpError(409, 'Цю страву ще не приготовано');
+
+    const context = await loadContext(db, req.userId, menu);
+    const returned = new Map();
+    for (const { ingredientId, grams } of lots.values()) {
+      returned.set(ingredientId, grams + (returned.get(ingredientId) ?? 0));
+    }
+    res.json({
+      menu: presentMenu(context, await loadMenu(db, req.userId)),
+      returned: [...returned].map(([id, grams]) => ({
+        name: context.ingredientsById.get(id).name, grams,
       })),
     });
   });

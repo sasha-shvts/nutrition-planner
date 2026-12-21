@@ -8,7 +8,7 @@ import MenuPrint from '../components/MenuPrint.jsx';
 import Message from '../components/Message.jsx';
 import ReplaceDialog from '../components/ReplaceDialog.jsx';
 import WeekSummary from '../components/WeekSummary.jsx';
-import { calorieNotice, cookNotice, dayTitle, menuWarnings, money, repeatNotice, shortDay, slotName, startDay, sumNutrition, todayString } from '../food.js';
+import { calorieNotice, cookNotice, dayTitle, menuWarnings, money, repeatNotice, shortDay, slotName, startDay, sumNutrition, todayString, uncookNotice } from '../food.js';
 
 export default function Menu() {
   const [menu, setMenu] = useState(undefined);
@@ -55,7 +55,7 @@ export default function Menu() {
   }
 
   async function cook(entry) {
-    if (!window.confirm(`Позначити «${entry.dish.name}» приготованою? Продукти спишуться з комори, скасувати це не можна.`)) return;
+    if (!window.confirm(`Позначити «${entry.dish.name}» приготованою? Продукти спишуться з комори.`)) return;
     setError('');
     setNotice('');
     setBusy(true);
@@ -63,6 +63,20 @@ export default function Menu() {
       const data = await api(`/menu/entries/${entry.id}/cook`, { method: 'POST' });
       setMenu(data.menu);
       setNotice(cookNotice(data.used));
+    } catch (err) {
+      setError(err.message);
+    }
+    setBusy(false);
+  }
+
+  async function uncook(entry) {
+    setError('');
+    setNotice('');
+    setBusy(true);
+    try {
+      const data = await api(`/menu/entries/${entry.id}/cook`, { method: 'DELETE' });
+      setMenu(data.menu);
+      setNotice(uncookNotice(data.returned));
     } catch (err) {
       setError(err.message);
     }
@@ -162,7 +176,12 @@ export default function Menu() {
                     action={
                       <div className="flex flex-col gap-2">
                       {entry.cooked ? (
-                        <p className="py-2 font-medium text-green-800">✓ Приготовано</p>
+                        <>
+                          <p className="py-2 font-medium text-green-800">✓ Приготовано</p>
+                          <Button type="button" variant="secondary" onClick={() => uncook(entry)} disabled={busy}>
+                            Скасувати
+                          </Button>
+                        </>
                       ) : (
                         <>
                           <Button type="button" onClick={() => cook(entry)} disabled={busy}>

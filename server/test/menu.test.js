@@ -28,6 +28,7 @@ async function newUser(profile = {}) {
     get: (url) => request(app).get(url).set(auth),
     post: (url, body) => request(app).post(url).set(auth).send(body),
     put: (url, body) => request(app).put(url).set(auth).send(body),
+    del: (url) => request(app).delete(url).set(auth),
   };
   await user.put('/api/profile', { ...base, ...profile });
   return user;
@@ -305,6 +306,31 @@ describe('«Приготовано»', () => {
     expect((await user.post(`/api/menu/entries/${entry.id}/cook`)).status).toBe(409);
     expect((await user.put(`/api/menu/entries/${entry.id}`, { dishId: 1 })).status).toBe(409);
     expect((await user.get('/api/pantry')).body.map((p) => p.grams)).toEqual([25]);
+  });
+
+  it('скасування повертає списане з тими самими термінами, один раз', async () => {
+    const user = await newUser();
+    const { menu } = (await user.post('/api/menu/generate')).body;
+    const entry = menu.entries[0];
+    const [a, b] = entry.dish.items.filter((i) => i.name !== 'Вода');
+    // Першого продукту вистачає з залишком, другий спишеться весь і зникне з комори
+    for (const [item, grams, expiresAt] of [[a, a.grams + 25, null], [b, 5, '2099-01-01']]) {
+      const { rows } = await db.query('SELECT id FROM ingredients WHERE name = $1', [item.name]);
+      await user.post('/api/pantry', { ingredientId: rows[0].id, grams, expiresAt });
+    }
+    const contents = async () => (await user.get('/api/pantry')).body
+      .map(({ name, grams, expiresAt }) => ({ name, grams, expiresAt }));
+    const before = await contents();
+    await user.post(`/api/menu/entries/${entry.id}/cook`);
+
+    const res = await user.del(`/api/menu/entries/${entry.id}/cook`);
+
+    expect(res.status).toBe(200);
+    expect(res.body.menu.entries[0].cooked).toBe(false);
+    expect(res.body.returned).toEqual([{ name: a.name, grams: a.grams }, { name: b.name, grams: 5 }]);
+    expect(await contents()).toEqual(before);
+    expect((await user.del(`/api/menu/entries/${entry.id}/cook`)).status).toBe(409);
+    expect(await contents()).toEqual(before);
   });
 
   it('чужу страву позначити не можна', async () => {

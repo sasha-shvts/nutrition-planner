@@ -11,6 +11,10 @@ describe('consumePantry', () => {
     expect(consumePantry(pantry, [{ ingredientId: 7, grams: 150 }], '2026-12-21')).toEqual({
       changes: [{ id: 2, grams: 0 }, { id: 1, grams: 450 }],
       used: [{ ingredientId: 7, grams: 150 }],
+      taken: [
+        { ingredientId: 7, grams: 100, expiresAt: '2026-12-23' },
+        { ingredientId: 7, grams: 50, expiresAt: null },
+      ],
     });
   });
 
@@ -21,6 +25,7 @@ describe('consumePantry', () => {
     expect(consumePantry(pantry, items, '2026-12-21')).toEqual({
       changes: [{ id: 1, grams: 0 }],
       used: [{ ingredientId: 7, grams: 40 }],
+      taken: [{ ingredientId: 7, grams: 40, expiresAt: null }],
     });
   });
 });

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { expiryStatus, filterDishes, searchProducts, calorieNotice, menuWarnings, repeatNotice, cookNotice, weekSummary, pantryText, expiryReminder } from '../src/food.js';
+import { expiryStatus, filterDishes, searchProducts, calorieNotice, menuWarnings, repeatNotice, cookNotice, weekSummary, pantryText, expiryReminder, uncookNotice } from '../src/food.js';
 
 describe('expiryStatus', () => {
   const today = '2026-12-21';
@@ -161,5 +161,12 @@ describe('expiryReminder', () => {
 
   it('без таких продуктів мовчить', () => {
     expect(expiryReminder([item('Рис', null)], today)).toEqual({ soon: null, expired: null });
+  });
+});
+
+describe('uncookNotice', () => {
+  it('перелічує повернуте або каже, що повертати нічого', () => {
+    expect(uncookNotice([{ name: 'Рис', grams: 65 }])).toBe('Скасовано. У комору повернуто: Рис 65 г.');
+    expect(uncookNotice([])).toBe('Скасовано. Повертати в комору нічого.');
   });
 });
