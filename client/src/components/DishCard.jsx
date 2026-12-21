@@ -1,3 +1,4 @@
+import { Fragment } from 'react';
 import { dishPhoto } from '../dishPhotos.js';
 import { allergenNames, mealNames } from '../food.js';
 import Card from './Card.jsx';
@@ -14,22 +15,24 @@ export default function DishCard({ dish, action }) {
   const { kcal, protein, fat, carbs } = dish.nutrition;
   const photo = dishPhoto(dish.name);
   return (
-    <Card as="article" className="flex flex-col">
+    <Card as="article" className="flex flex-1 flex-col">
       {photo && (
         <img src={photo} alt={dish.name} loading="lazy" className="mb-3 aspect-[4/3] w-full rounded-2xl object-cover" />
       )}
       <p className="text-xs font-medium text-terracotta">
         {dish.mealTypes.map((type) => mealNames[type]).join(' · ')}
       </p>
-      <h3 className="mt-1 font-semibold">{dish.name}</h3>
-      <p className="mt-1 text-sm text-cocoa-soft">
-        {kcal} ккал · Б {protein} г · Ж {fat} г · В {carbs} г
+      <h3 className="mt-1 min-h-12 font-semibold">{dish.name}</h3>
+      <p className="mt-1 min-h-10 text-sm text-cocoa-soft">
+        {[`${kcal} ккал`, `Б ${protein} г`, `Ж ${fat} г`].map((part) => (
+          <Fragment key={part}><span className="whitespace-nowrap">{part} ·</span> </Fragment>
+        ))}
+        <span className="whitespace-nowrap">В {carbs} г</span>
       </p>
-      {dish.portion !== 1 && (
-        <p className="mt-2 self-start rounded-full bg-sand px-3 py-1 text-xs font-medium">
-          Порція ×{dish.portion.toLocaleString('uk-UA')}
-        </p>
-      )}
+      {/* Без порції рядок лишається порожнім, але займає місце */}
+      <p className={`mt-2 self-start rounded-full bg-sand px-3 py-1 text-xs font-medium ${dish.portion === 1 ? 'invisible' : ''}`}>
+        Порція ×{dish.portion.toLocaleString('uk-UA')}
+      </p>
 
       {!dish.safe && (
         <div className="mt-3 rounded-2xl bg-red-50 px-4 py-2 text-sm text-red-800">
