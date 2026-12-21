@@ -1,11 +1,13 @@
 // Оцінка страви: кожна складова від 0 до 1, total — їх зважена сума.
 import { dishNutrition } from './nutrition.js';
-import { availableStock } from './stock.js';
+import { createStock } from './stock.js';
 
 export const WEIGHTS = { nutrition: 0.35, pantry: 0.3, cost: 0.2, variety: 0.15 };
 
-export function scoreDish(dish, { ingredientsById, pantry, profile, timesUsed, today }) {
-  const stock = availableStock(pantry, today);
+export function scoreDish(dish, context) {
+  const { ingredientsById, pantry, profile, timesUsed, today, day = 0 } = context;
+  // Планувальник передає вже частково витрачену комору, інакше беремо повну
+  const stock = context.stock ?? createStock(pantry, today);
 
   // Наскільки калорійність близька до цільової на один прийом їжі
   const target = profile.dailyKcal / profile.mealsPerDay;
@@ -19,9 +21,9 @@ export function scoreDish(dish, { ingredientsById, pantry, profile, timesUsed, t
     const { packPrice, packGrams } = ingredientsById.get(ingredientId);
     if (packPrice === 0) continue; // воду не купують і не зберігають
 
-    const available = stock.get(ingredientId);
-    const covered = Math.min(grams, available?.grams ?? 0);
-    const weight = available?.expiresSoon ? 2 : 1;
+    const available = stock.get(ingredientId, day);
+    const covered = Math.min(grams, available.grams);
+    const weight = available.expiresSoon ? 2 : 1;
     weightedNeed += weight * grams;
     weightedCovered += weight * covered;
     missingCost += ((grams - covered) * packPrice) / packGrams;
