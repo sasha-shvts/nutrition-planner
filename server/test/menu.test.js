@@ -265,6 +265,24 @@ describe('повторне складання меню', () => {
   }, 60000);
 });
 
+describe('необовʼязкові інгредієнти', () => {
+  it('страва з виключеною цибулею лишається доступною без неї, і цибулю не купують', async () => {
+    const user = await newUser();
+    const { rows } = await db.query("SELECT id FROM ingredients WHERE name = 'Цибуля'");
+    await user.put('/api/profile', { ...base, excludedIngredients: [rows[0].id] });
+
+    const plov = (await user.get('/api/dishes')).body.find((d) => d.name === 'Плов з куркою');
+    expect(plov.safe).toBe(true);
+    expect(plov.removed).toEqual(['Цибуля']);
+    expect(plov.items.map((i) => i.name)).not.toContain('Цибуля');
+
+    const { body } = await user.post('/api/menu/generate');
+    expect(body.menu.entries.every((e) => e.dish.items.every((i) => i.name !== 'Цибуля'))).toBe(true);
+    const list = (await user.get('/api/shopping-list')).body;
+    expect(list.items.map((i) => i.name)).not.toContain('Цибуля');
+  });
+});
+
 describe('старе меню', () => {
   it('не рахує продукти, термін яких уже минув', async () => {
     const user = await newUser();

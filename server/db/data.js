@@ -1,6 +1,8 @@
-import { recipeFor } from './recipes.js';
 // Початкові дані. Поживність на 100 г: USDA SR Legacy, ціни: Мінфін, решта орієнтовні (див. docs/sources.md).
 // Усі кількості в грамах.
+
+import { isOptional } from './optional.js';
+import { recipeFor } from './recipes.js';
 
 export const ALLERGENS = ['gluten', 'lactose', 'milk', 'nuts', 'peanuts', 'eggs', 'fish', 'seafood', 'soy'];
 
@@ -231,7 +233,7 @@ export const dishes = lines(DISHES).map(([name, meals, items]) => ({
   mealTypes: meals.split(',').map((m) => MEALS[m]),
   items: items.split(',').map((item) => {
     const [ingredient, grams] = item.split(':');
-    return { ingredient, grams: Number(grams) };
+    return { ingredient, grams: Number(grams), optional: isOptional(name, ingredient) };
   }),
   steps: recipeFor(name),
 }));

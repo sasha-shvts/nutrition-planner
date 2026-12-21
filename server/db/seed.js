@@ -51,8 +51,8 @@ export async function seedDatabase(db) {
       await db.query('DELETE FROM dish_items WHERE dish_id = $1', [rows[0].id]);
       for (const item of d.items) {
         await db.query(
-          'INSERT INTO dish_items (dish_id, ingredient_id, grams) VALUES ($1, $2, $3)',
-          [rows[0].id, ingredientIds.get(item.ingredient), item.grams],
+          'INSERT INTO dish_items (dish_id, ingredient_id, grams, optional) VALUES ($1, $2, $3, $4)',
+          [rows[0].id, ingredientIds.get(item.ingredient), item.grams, item.optional],
         );
       }
     }

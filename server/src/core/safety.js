@@ -47,3 +47,18 @@ export function checkDish(dish, ingredientsById, forbidden, bannedById = new Map
 
   return { safe: reasons.length === 0, reasons };
 }
+
+/**
+ * Копія страви без необовʼязкових інгредієнтів, заборонених користувачу.
+ * removed: їхні назви. Основні інгредієнти лишаються, тож checkDish їх відхилить.
+ */
+export function withoutBanned(dish, ingredientsById, forbidden, bannedById) {
+  const removed = [...(dish.removed ?? [])];
+  const items = dish.items.filter((item) => {
+    if (!item.optional) return true;
+    if (checkDish({ items: [item] }, ingredientsById, forbidden, bannedById).safe) return true;
+    removed.push(ingredientsById.get(item.ingredientId).name);
+    return false;
+  });
+  return { ...dish, items, removed };
+}

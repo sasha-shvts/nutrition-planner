@@ -3,6 +3,7 @@ import { describeDish, loadCatalog } from '../catalog.js';
 import { categoryOf, categoryOrder } from '../categories.js';
 import { buildMenu, replacementProblem } from '../core/planner.js';
 import { portionDish } from '../core/portion.js';
+import { bannedIngredients, withoutBanned } from '../core/safety.js';
 import { shoppingList } from '../core/shopping.js';
 import { HttpError, isIntInRange } from '../validate.js';
 import { loadPantry } from './pantry.js';
@@ -35,10 +36,13 @@ async function loadContext(db, userId, menu) {
     loadProfile(db, userId),
     loadPantry(db, userId),
   ]);
+  // Спершу прибираємо необовʼязкове, що людині не можна: порція залежить від калорій без нього
+  const banned = bannedIngredients(profile, catalog.ingredientsById);
+  const adapt = (dish) => withoutBanned(dish, catalog.ingredientsById, profile.allergens, banned);
   // Страви з порціями під норму цього користувача
   const portioned = new Map(
     [...catalog.dishesById].map(([id, dish]) =>
-      [id, portionDish(dish, catalog.ingredientsById, {
+      [id, portionDish(adapt(dish), catalog.ingredientsById, {
         dailyKcal: profile.dailyKcal,
         mealsPerDay: menu ? mealsIn(menu) : profile.mealsPerDay,
       })]),

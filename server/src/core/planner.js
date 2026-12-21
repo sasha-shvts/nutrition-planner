@@ -3,7 +3,7 @@
 // 3) якщо дорого, замінити на дешевші; 4) покращувати замінами, поки оцінка росте.
 import { dishNutrition } from './nutrition.js';
 import { portionDish } from './portion.js';
-import { bannedIngredients, checkDish } from './safety.js';
+import { bannedIngredients, checkDish, withoutBanned } from './safety.js';
 import { scoreDish } from './score.js';
 import { shoppingList } from './shopping.js';
 import { createStock } from './stock.js';
@@ -34,6 +34,7 @@ export function buildMenu(input) {
 
   const banned = bannedIngredients(profile, ingredientsById);
   const safe = dishes
+    .map((d) => withoutBanned(d, ingredientsById, profile.allergens, banned))
     .filter((d) => checkDish(d, ingredientsById, profile.allergens, banned).safe)
     .sort((a, b) => a.id - b.id)
     .map((d) => portionDish(d, ingredientsById, profile));

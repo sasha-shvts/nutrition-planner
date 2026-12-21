@@ -14,6 +14,7 @@ function reasonText({ ingredient, allergen }) {
 export default function DishCard({ dish, action }) {
   const { kcal, protein, fat, carbs } = dish.nutrition;
   const photo = dishPhoto(dish.name);
+  const removedText = dish.removed.join(', ').toLocaleLowerCase('uk');
   return (
     <Card as="article" className="flex flex-1 flex-col">
       {photo && (
@@ -29,10 +30,15 @@ export default function DishCard({ dish, action }) {
         ))}
         <span className="whitespace-nowrap">В {carbs} г</span>
       </p>
-      {/* Без порції рядок лишається порожнім, але займає місце */}
-      <p className={`mt-2 self-start rounded-full bg-sand px-3 py-1 text-xs font-medium ${dish.portion === 1 ? 'invisible' : ''}`}>
-        Порція ×{dish.portion.toLocaleString('uk-UA')}
-      </p>
+      {/* Без порції та замін рядок лишається порожнім, але займає місце */}
+      <div className="mt-2 flex min-h-6 flex-wrap gap-1 text-xs font-medium">
+        {dish.portion !== 1 && (
+          <span className="rounded-full bg-sand px-3 py-1">Порція ×{dish.portion.toLocaleString('uk-UA')}</span>
+        )}
+        {dish.removed.length > 0 && (
+          <span className="rounded-full bg-amber-50 px-3 py-1 text-amber-900">Без: {removedText}</span>
+        )}
+      </div>
 
       {!dish.safe && (
         <div className="mt-3 rounded-2xl bg-red-50 px-4 py-2 text-sm text-red-800">
@@ -55,6 +61,11 @@ export default function DishCard({ dish, action }) {
             </li>
           ))}
         </ul>
+        {dish.removed.length > 0 && (
+          <p className="mt-2 font-medium text-amber-900">
+            Готуйте без цього: {removedText}. Пропустіть у рецепті.
+          </p>
+        )}
         <p className="mt-2 whitespace-pre-line">{dish.steps}</p>
       </details>
 

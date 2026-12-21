@@ -81,6 +81,9 @@ ALTER TABLE menu_entries DROP CONSTRAINT IF EXISTS menu_entries_slot_check;
 ALTER TABLE menu_entries ADD CONSTRAINT menu_entries_slot_check
   CHECK (slot IN ('breakfast', 'lunch', 'dinner', 'snack', 'snack2'));
 
+-- Інгредієнт, без якого страву теж можна приготувати
+ALTER TABLE dish_items ADD COLUMN IF NOT EXISTS optional BOOLEAN NOT NULL DEFAULT FALSE;
+
 -- Власні виключення продуктів і режим «Діабет»
 ALTER TABLE profiles ADD COLUMN IF NOT EXISTS excluded_ingredients INTEGER[] NOT NULL DEFAULT '{}';
 ALTER TABLE profiles ADD COLUMN IF NOT EXISTS diabetes BOOLEAN NOT NULL DEFAULT FALSE;
