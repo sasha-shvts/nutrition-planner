@@ -10,7 +10,7 @@ import { filterDishes, mealNames } from '../food.js';
 export default function Dishes() {
   const [dishes, setDishes] = useState(null);
   const [error, setError] = useState('');
-  const [filter, setFilter] = useState({ query: '', mealType: '', safeOnly: false, hiddenOnly: false });
+  const [filter, setFilter] = useState({ query: '', mealType: '', safeOnly: false, hiddenOnly: false, fromPantry: false });
 
   useEffect(() => {
     api('/dishes')
@@ -54,6 +54,15 @@ export default function Dishes() {
         </Select>
       </div>
 
+      <label className="flex items-center gap-2 text-sm font-medium">
+        <input
+          type="checkbox"
+          className="size-4 accent-terracotta"
+          checked={filter.fromPantry}
+          onChange={(e) => update({ fromPantry: e.target.checked })}
+        />
+        Що приготувати з того, що є
+      </label>
       <label className="flex items-center gap-2 text-sm">
         <input
           type="checkbox"
@@ -75,11 +84,19 @@ export default function Dishes() {
       <Message>{error}</Message>
 
       <p className="text-sm text-cocoa-soft">Знайдено: {found.length}</p>
+      {filter.fromPantry && (
+        <p className="text-sm text-cocoa-soft">
+          {found.length > 0
+            ? 'Спершу страви, для яких бракує найменше. Кількість порахована на одну звичайну порцію.'
+            : 'Нічого не знайшлося. Додайте продукти в комору.'}
+        </p>
+      )}
       <div className="grid items-start gap-4 sm:grid-cols-2 lg:grid-cols-3">
         {found.map((dish) => (
           <DishCard
             key={dish.id}
             dish={dish}
+            shortage={filter.fromPantry ? dish.pantry : null}
             action={<HideButton hidden={dish.hidden} onToggle={(hidden) => toggleHidden(dish.id, hidden)} />}
           />
         ))}

@@ -32,17 +32,23 @@ export function expiryStatus(expiresAt, today) {
   return daysLeft <= SOON_DAYS ? 'soon' : null;
 }
 
-export function filterDishes(dishes, { query = '', mealType = '', safeOnly = false, hiddenOnly = false }) {
+export function filterDishes(dishes, { query = '', mealType = '', safeOnly = false, hiddenOnly = false, fromPantry = false }) {
   const text = query.trim().toLocaleLowerCase('uk');
   const matches = (value) => value.toLocaleLowerCase('uk').includes(text);
-  return dishes.filter(
+  const found = dishes.filter(
     (dish) =>
+      (!fromPantry || (dish.safe && !dish.hidden && dish.pantry.have > 0)) &&
       (!safeOnly || dish.safe) &&
       (!hiddenOnly || dish.hidden) &&
       (!mealType || dish.mealTypes.includes(mealType)) &&
       (!text || matches(dish.name) || dish.items.some((item) => matches(item.name))),
   );
+  // Спершу страви, для яких бракує найменше
+  return fromPantry ? found.sort((a, b) => a.pantry.missing.length - b.pantry.missing.length) : found;
 }
+
+export const pantryText = ({ missing }) =>
+  missing.length === 0 ? 'Усе потрібне є вдома' : `Бракує: ${missing.join(', ').toLocaleLowerCase('uk')}`;
 
 /** Ключ позначки «куплено»: якщо потрібна кількість зміниться, позначка зніметься */
 export const shoppingKey = (item) => `${item.ingredientId}:${item.neededGrams}`;

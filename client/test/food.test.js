@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { expiryStatus, filterDishes, searchProducts, calorieNotice, menuWarnings, repeatNotice, cookNotice, weekSummary } from '../src/food.js';
+import { expiryStatus, filterDishes, searchProducts, calorieNotice, menuWarnings, repeatNotice, cookNotice, weekSummary, pantryText } from '../src/food.js';
 
 describe('expiryStatus', () => {
   const today = '2026-12-21';
@@ -117,5 +117,28 @@ describe('weekSummary', () => {
   it('шкала вміщує і норму, і найбільший день', () => {
     expect(weekSummary({ entries, dailyKcal: 2000 }).scale).toBe(2500);
     expect(weekSummary({ entries, dailyKcal: 3000 }).scale).toBe(3000);
+  });
+});
+
+describe('з того, що є', () => {
+  const dish = (name, have, missing, extra = {}) => (
+    { name, mealTypes: ['lunch'], items: [], safe: true, pantry: { have, missing }, ...extra }
+  );
+  const dishes = [
+    dish('Борщ', 1, ['а', 'б']),
+    dish('Плов', 3, []),
+    dish('Юшка', 0, ['а']),
+    dish('Рагу', 2, ['а']),
+    dish('Омлет', 2, [], { safe: false }),
+    dish('Салат', 2, [], { hidden: true }),
+  ];
+
+  it('лишає безпечні страви з продуктами вдома, спершу ті, де бракує найменше', () => {
+    expect(filterDishes(dishes, { fromPantry: true }).map((d) => d.name)).toEqual(['Плов', 'Рагу', 'Борщ']);
+  });
+
+  it('пише, чого бракує', () => {
+    expect(pantryText({ have: 3, missing: [] })).toBe('Усе потрібне є вдома');
+    expect(pantryText({ have: 1, missing: ['Цибуля', 'Морква'] })).toBe('Бракує: цибуля, морква');
   });
 });

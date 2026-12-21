@@ -1,21 +1,33 @@
 import { Router } from 'express';
 import { describeDish, loadCatalog } from '../catalog.js';
+import { pantryMatch } from '../core/have.js';
 import { loadHidden } from '../hidden.js';
+import { todayInKyiv } from '../today.js';
 import { HttpError, isIntInRange } from '../validate.js';
+import { loadPantry } from './pantry.js';
 import { loadProfile } from './profile.js';
 
 export function dishesRouter(db) {
   const router = Router();
 
   router.get('/', async (req, res) => {
-    const [{ ingredientsById, dishesById }, profile, hidden] = await Promise.all([
+    const [{ ingredientsById, dishesById }, profile, hidden, pantry] = await Promise.all([
       loadCatalog(db),
       loadProfile(db, req.userId),
       loadHidden(db, req.userId),
+      loadPantry(db, req.userId),
     ]);
+    const today = todayInKyiv();
     res.json(
       [...dishesById.values()]
-        .map((dish) => ({ ...describeDish(dish, ingredientsById, profile), hidden: hidden.has(dish.id) }))
+        .map((dish) => {
+          const described = describeDish(dish, ingredientsById, profile);
+          return {
+            ...described,
+            hidden: hidden.has(dish.id),
+            pantry: pantryMatch(described.items, pantry, today),
+          };
+        })
         .sort((a, b) => a.name.localeCompare(b.name, 'uk')),
     );
   });

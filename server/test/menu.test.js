@@ -382,6 +382,20 @@ describe('«Не пропонувати цю страву»', () => {
   });
 });
 
+describe('«Що приготувати з того, що є»', () => {
+  it('для кожної страви каже, чого бракує в коморі', async () => {
+    const user = await newUser();
+    const dish = (await user.get('/api/dishes')).body[0];
+    const [first, ...rest] = dish.items.filter((i) => i.name !== 'Вода');
+    const { rows } = await db.query('SELECT id FROM ingredients WHERE name = $1', [first.name]);
+    await user.post('/api/pantry', { ingredientId: rows[0].id, grams: 5000 });
+
+    const updated = (await user.get('/api/dishes')).body.find((d) => d.id === dish.id);
+
+    expect(updated.pantry).toEqual({ have: 1, missing: rest.map((i) => i.name) });
+  });
+});
+
 describe('старе меню', () => {
   it('не рахує продукти, термін яких уже минув', async () => {
     const user = await newUser();

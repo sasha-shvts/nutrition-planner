@@ -1,6 +1,6 @@
 import { Fragment } from 'react';
 import { dishPhoto } from '../dishPhotos.js';
-import { allergenNames, mealNames } from '../food.js';
+import { allergenNames, mealNames, pantryText } from '../food.js';
 import Card from './Card.jsx';
 
 function reasonText({ ingredient, allergen }) {
@@ -19,7 +19,8 @@ function Mark({ label, names, color }) {
 
 // action: додаткова кнопка під карткою (наприклад, «Замінити»)
 // why: які продукти з комори піде в страву (лише в меню)
-export default function DishCard({ dish, action, why }) {
+// shortage: чого бракує в коморі (лише в режимі «з того, що є»)
+export default function DishCard({ dish, action, why, shortage }) {
   const { kcal, protein, fat, carbs } = dish.nutrition;
   const photo = dishPhoto(dish.name);
   const removedText = dish.removed.join(', ').toLocaleLowerCase('uk');
@@ -54,6 +55,12 @@ export default function DishCard({ dish, action, why }) {
           <Mark label="Є вдома" names={why.atHome} color="text-green-800" />
           <Mark label="Скоро зіпсується" names={why.expiring} color="text-amber-800" />
         </div>
+      )}
+
+      {shortage && (
+        <p className={`mt-2 text-sm font-medium ${shortage.missing.length ? 'text-amber-800' : 'text-green-800'}`}>
+          {pantryText(shortage)}
+        </p>
       )}
 
       {!dish.safe && (

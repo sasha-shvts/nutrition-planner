@@ -8,6 +8,7 @@ import { bannedIngredients, withoutBanned } from '../core/safety.js';
 import { shoppingList } from '../core/shopping.js';
 import { pantryUsage } from '../core/usage.js';
 import { loadHidden } from '../hidden.js';
+import { todayInKyiv } from '../today.js';
 import { HttpError, isIntInRange } from '../validate.js';
 import { loadPantry } from './pantry.js';
 import { loadProfile } from './profile.js';
@@ -27,9 +28,6 @@ const FAILURES = {
   carbs: () => 'З цією стравою перевищується ліміт вуглеводів за день.',
   over_budget: () => 'З цією стравою меню перевищує бюджет.',
 };
-
-const todayInKyiv = () =>
-  new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Kyiv' }).format(new Date());
 
 // Порції залежать від того, на скільки прийомів їжі складено саме меню
 const mealsIn = (menu) => menu.entries.filter((e) => e.day === 0).length;
