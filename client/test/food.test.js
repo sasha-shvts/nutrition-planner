@@ -90,3 +90,15 @@ describe('cookNotice', () => {
     expect(cookNotice([])).toMatch('нічого не списано');
   });
 });
+
+describe('filterDishes: прибрані страви', () => {
+  it('лишає тільки їх, коли ввімкнено фільтр', () => {
+    const list = [
+      { name: 'Борщ', mealTypes: ['lunch'], items: [], safe: true, hidden: true },
+      { name: 'Плов', mealTypes: ['lunch'], items: [], safe: true, hidden: false },
+    ];
+
+    expect(filterDishes(list, { hiddenOnly: true }).map((d) => d.name)).toEqual(['Борщ']);
+    expect(filterDishes(list, {})).toHaveLength(2);
+  });
+});

@@ -84,6 +84,13 @@ ALTER TABLE menu_entries ADD CONSTRAINT menu_entries_slot_check
 -- Інгредієнт, без якого страву теж можна приготувати
 ALTER TABLE dish_items ADD COLUMN IF NOT EXISTS optional BOOLEAN NOT NULL DEFAULT FALSE;
 
+-- Страви, які людина попросила не пропонувати
+CREATE TABLE IF NOT EXISTS hidden_dishes (
+  user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  dish_id INTEGER NOT NULL REFERENCES dishes(id) ON DELETE CASCADE,
+  PRIMARY KEY (user_id, dish_id)
+);
+
 -- Страву вже приготували, її продукти списано з комори
 ALTER TABLE menu_entries ADD COLUMN IF NOT EXISTS cooked BOOLEAN NOT NULL DEFAULT FALSE;
 

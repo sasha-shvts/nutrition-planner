@@ -336,6 +336,52 @@ describe('«Чому ця страва»', () => {
   });
 });
 
+describe('«Не пропонувати цю страву»', () => {
+  it('прибирає страву з нового меню та замін і дозволяє повернути', async () => {
+    const user = await newUser();
+    const { menu } = (await user.post('/api/menu/generate')).body;
+    const { dish } = menu.entries[0];
+
+    expect((await user.put(`/api/dishes/${dish.id}/hidden`, { hidden: true })).status).toBe(204);
+
+    const current = (await user.get('/api/menu')).body.menu.entries[0];
+    expect(current.dish.hidden).toBe(true);
+    const catalog = (await user.get('/api/dishes')).body;
+    expect(catalog.filter((d) => d.hidden).map((d) => d.id)).toEqual([dish.id]);
+    const other = menu.entries.find((e) => e.slot === menu.entries[0].slot && e.dish.id !== dish.id);
+    const options = (await user.get(`/api/menu/entries/${other.id}/alternatives`)).body;
+    expect(options.map((d) => d.id)).not.toContain(dish.id);
+    expect((await user.put(`/api/menu/entries/${other.id}`, { dishId: dish.id })).status).toBe(422);
+    const next = (await user.post('/api/menu/generate')).body.menu;
+    expect(next.entries.map((e) => e.dish.id)).not.toContain(dish.id);
+
+    await user.put(`/api/dishes/${dish.id}/hidden`, { hidden: false });
+    expect((await user.get('/api/dishes')).body.filter((d) => d.hidden)).toEqual([]);
+  });
+
+  it('не стосується інших користувачів і перевіряє запит', async () => {
+    const user = await newUser();
+    const other = await newUser();
+    await user.put('/api/dishes/1/hidden', { hidden: true });
+
+    expect((await other.get('/api/dishes')).body.some((d) => d.hidden)).toBe(false);
+    expect((await user.put('/api/dishes/999999/hidden', { hidden: true })).status).toBe(404);
+    expect((await user.put('/api/dishes/1/hidden', {})).status).toBe(400);
+  });
+
+  it('пояснює, якщо меню не складається через прибрані страви', async () => {
+    const user = await newUser();
+    for (const d of (await user.get('/api/dishes')).body) {
+      await user.put(`/api/dishes/${d.id}/hidden`, { hidden: true });
+    }
+
+    const res = await user.post('/api/menu/generate');
+
+    expect(res.status).toBe(422);
+    expect(res.body.error).toMatch('поверніть деякі');
+  });
+});
+
 describe('старе меню', () => {
   it('не рахує продукти, термін яких уже минув', async () => {
     const user = await newUser();

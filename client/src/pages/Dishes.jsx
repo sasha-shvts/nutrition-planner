@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { api } from '../api.js';
 import DishCard from '../components/DishCard.jsx';
 import Field from '../components/Field.jsx';
+import HideButton from '../components/HideButton.jsx';
 import Message from '../components/Message.jsx';
 import Select from '../components/Select.jsx';
 import { filterDishes, mealNames } from '../food.js';
@@ -9,13 +10,23 @@ import { filterDishes, mealNames } from '../food.js';
 export default function Dishes() {
   const [dishes, setDishes] = useState(null);
   const [error, setError] = useState('');
-  const [filter, setFilter] = useState({ query: '', mealType: '', safeOnly: false });
+  const [filter, setFilter] = useState({ query: '', mealType: '', safeOnly: false, hiddenOnly: false });
 
   useEffect(() => {
     api('/dishes')
       .then(setDishes)
       .catch((err) => setError(err.message));
   }, []);
+
+  async function toggleHidden(id, hidden) {
+    setError('');
+    try {
+      await api(`/dishes/${id}/hidden`, { method: 'PUT', body: { hidden } });
+      setDishes((list) => list.map((d) => (d.id === id ? { ...d, hidden } : d)));
+    } catch (err) {
+      setError(err.message);
+    }
+  }
 
   if (!dishes) return error ? <Message>{error}</Message> : <p>Завантаження…</p>;
 
@@ -52,11 +63,25 @@ export default function Dishes() {
         />
         Лише безпечні для мене
       </label>
+      <label className="flex items-center gap-2 text-sm">
+        <input
+          type="checkbox"
+          className="size-4 accent-terracotta"
+          checked={filter.hiddenOnly}
+          onChange={(e) => update({ hiddenOnly: e.target.checked })}
+        />
+        Лише ті, що я не хочу в меню
+      </label>
+      <Message>{error}</Message>
 
       <p className="text-sm text-cocoa-soft">Знайдено: {found.length}</p>
       <div className="grid items-start gap-4 sm:grid-cols-2 lg:grid-cols-3">
         {found.map((dish) => (
-          <DishCard key={dish.id} dish={dish} />
+          <DishCard
+            key={dish.id}
+            dish={dish}
+            action={<HideButton hidden={dish.hidden} onToggle={(hidden) => toggleHidden(dish.id, hidden)} />}
+          />
         ))}
       </div>
     </section>

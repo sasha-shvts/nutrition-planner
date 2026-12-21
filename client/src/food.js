@@ -32,12 +32,13 @@ export function expiryStatus(expiresAt, today) {
   return daysLeft <= SOON_DAYS ? 'soon' : null;
 }
 
-export function filterDishes(dishes, { query = '', mealType = '', safeOnly = false }) {
+export function filterDishes(dishes, { query = '', mealType = '', safeOnly = false, hiddenOnly = false }) {
   const text = query.trim().toLocaleLowerCase('uk');
   const matches = (value) => value.toLocaleLowerCase('uk').includes(text);
   return dishes.filter(
     (dish) =>
       (!safeOnly || dish.safe) &&
+      (!hiddenOnly || dish.hidden) &&
       (!mealType || dish.mealTypes.includes(mealType)) &&
       (!text || matches(dish.name) || dish.items.some((item) => matches(item.name))),
   );

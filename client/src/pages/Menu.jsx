@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { api } from '../api.js';
 import Button from '../components/Button.jsx';
 import Card from '../components/Card.jsx';
+import HideButton from '../components/HideButton.jsx';
 import DishCard from '../components/DishCard.jsx';
 import MenuPrint from '../components/MenuPrint.jsx';
 import Message from '../components/Message.jsx';
@@ -31,6 +32,21 @@ export default function Menu() {
       setNotice('');
       setMenu((await api('/menu/generate', { method: 'POST' })).menu);
       setPicked(null);
+    } catch (err) {
+      setError(err.message);
+    }
+    setBusy(false);
+  }
+
+  // Прибрану страву одразу пропонуємо замінити в поточному меню
+  async function toggleHidden(entry, hidden) {
+    setError('');
+    setNotice('');
+    setBusy(true);
+    try {
+      await api(`/dishes/${entry.dish.id}/hidden`, { method: 'PUT', body: { hidden } });
+      setMenu((await api('/menu')).menu);
+      if (hidden && !entry.cooked) setReplacing(entry);
     } catch (err) {
       setError(err.message);
     }
@@ -143,18 +159,25 @@ export default function Menu() {
                     dish={entry.dish}
                     why={entry}
                     action={
-                      entry.cooked ? (
+                      <div className="flex flex-col gap-2">
+                      {entry.cooked ? (
                         <p className="py-2 font-medium text-green-800">✓ Приготовано</p>
                       ) : (
-                        <div className="flex flex-col gap-2">
+                        <>
                           <Button type="button" onClick={() => cook(entry)} disabled={busy}>
                             Приготовано
                           </Button>
                           <Button type="button" variant="secondary" onClick={() => setReplacing(entry)}>
                             Замінити
                           </Button>
-                        </div>
-                      )
+                        </>
+                      )}
+                        <HideButton
+                          hidden={entry.dish.hidden}
+                          disabled={busy}
+                          onToggle={(hidden) => toggleHidden(entry, hidden)}
+                        />
+                      </div>
                     }
                   />
                 </div>

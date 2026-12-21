@@ -7,6 +7,7 @@ import { portionDish } from '../core/portion.js';
 import { bannedIngredients, withoutBanned } from '../core/safety.js';
 import { shoppingList } from '../core/shopping.js';
 import { pantryUsage } from '../core/usage.js';
+import { loadHidden } from '../hidden.js';
 import { HttpError, isIntInRange } from '../validate.js';
 import { loadPantry } from './pantry.js';
 import { loadProfile } from './profile.js';
@@ -20,6 +21,7 @@ const FAILURES = {
   budget: ({ minCost }) =>
     `Бюджет замалий: найдешевше знайдене меню коштує ${Math.ceil(minCost)} грн.`,
   slot: () => 'Ця страва не підходить для цього прийому їжі.',
+  hidden: () => 'Ви попросили не пропонувати цю страву.',
   unsafe: () => 'Страва містить заборонені для вас продукти.',
   repeat: () => 'Страва не може повторюватися так часто.',
   carbs: () => 'З цією стравою перевищується ліміт вуглеводів за день.',
@@ -33,10 +35,11 @@ const todayInKyiv = () =>
 const mealsIn = (menu) => menu.entries.filter((e) => e.day === 0).length;
 
 async function loadContext(db, userId, menu) {
-  const [catalog, profile, pantry] = await Promise.all([
+  const [catalog, profile, pantry, hidden] = await Promise.all([
     loadCatalog(db),
     loadProfile(db, userId),
     loadPantry(db, userId),
+    loadHidden(db, userId),
   ]);
   // Спершу прибираємо необовʼязкове, що людині не можна: порція залежить від калорій без нього
   const banned = bannedIngredients(profile, catalog.ingredientsById);
@@ -53,7 +56,7 @@ async function loadContext(db, userId, menu) {
   const today = todayInKyiv();
   const fresh = pantry.filter((p) => !p.expiresAt || p.expiresAt >= today);
   return {
-    ...catalog, baseDishes: [...catalog.dishesById.values()], dishesById: portioned, profile, pantry: fresh,
+    ...catalog, baseDishes: [...catalog.dishesById.values()], dishesById: portioned, profile, pantry: fresh, hidden,
   };
 }
 
@@ -100,6 +103,7 @@ function presentMenu(context, menu) {
   const safe = safeEntries(context, menu);
   const usage = pantryUsage(safe, dishesById, ingredientsById, pantry, menu.startDate);
   const usageById = new Map(safe.map((e, i) => [e.id, usage[i]]));
+  const { hidden } = context;
   const names = (ids = []) => ids.map((id) => ingredientsById.get(id).name);
   return {
     startDate: menu.startDate,
@@ -112,7 +116,7 @@ function presentMenu(context, menu) {
       id, day, slot, cooked,
       atHome: names(usageById.get(id)?.atHome),
       expiring: names(usageById.get(id)?.expiring),
-      dish: describeDish(dishesById.get(dishId), ingredientsById, profile),
+      dish: { ...describeDish(dishesById.get(dishId), ingredientsById, profile), hidden: hidden.has(dishId) },
     })),
   };
 }
@@ -151,12 +155,16 @@ export function menuRouter(db) {
       [req.userId],
     );
     const result = buildMenu({
-      ...context, dishes: context.baseDishes, today,
+      ...context, dishes: context.baseDishes.filter((d) => !context.hidden.has(d.id)), today,
       recent: new Set(previous.rows.map((r) => r.dishId)),
     });
     if (!result.ok) {
       const { ok, ...failure } = result;
-      return res.status(422).json({ ...failure, error: FAILURES[failure.reason](failure) });
+      let error = FAILURES[failure.reason](failure);
+      if (context.hidden.size > 0 && ['no_safe_dish', 'not_enough_dishes'].includes(failure.reason)) {
+        error += ' Ви прибрали деякі страви з пропозицій: поверніть деякі з них у розділі «Страви».';
+      }
+      return res.status(422).json({ ...failure, error });
     }
 
     // Один запит: меню і всі його страви записуються разом або не записуються зовсім
@@ -222,7 +230,8 @@ export function menuRouter(db) {
     checkNotCooked(menu, index);
     const context = await loadContext(db, req.userId, menu);
     const options = [...context.dishesById.values()]
-      .filter((d) => d.id !== menu.entries[index].dishId && !problemFor(context, menu, index, d))
+      .filter((d) => d.id !== menu.entries[index].dishId && !context.hidden.has(d.id)
+        && !problemFor(context, menu, index, d))
       .map((d) => describeDish(d, context.ingredientsById, context.profile))
       .sort((a, b) => a.name.localeCompare(b.name, 'uk'));
     res.json(options);
@@ -236,7 +245,7 @@ export function menuRouter(db) {
     const dish = isIntInRange(dishId, 1, 2147483647) ? context.dishesById.get(dishId) : null;
     if (!dish) throw new HttpError(400, 'Такої страви немає');
 
-    const problem = problemFor(context, menu, index, dish);
+    const problem = context.hidden.has(dishId) ? 'hidden' : problemFor(context, menu, index, dish);
     if (problem) {
       const message = FAILURES[problem === 'budget' ? 'over_budget' : problem]();
       return res.status(422).json({ reason: problem, error: message });

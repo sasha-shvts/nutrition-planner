@@ -1,20 +1,41 @@
 import { Router } from 'express';
 import { describeDish, loadCatalog } from '../catalog.js';
+import { loadHidden } from '../hidden.js';
+import { HttpError, isIntInRange } from '../validate.js';
 import { loadProfile } from './profile.js';
 
 export function dishesRouter(db) {
   const router = Router();
 
   router.get('/', async (req, res) => {
-    const [{ ingredientsById, dishesById }, profile] = await Promise.all([
+    const [{ ingredientsById, dishesById }, profile, hidden] = await Promise.all([
       loadCatalog(db),
       loadProfile(db, req.userId),
+      loadHidden(db, req.userId),
     ]);
     res.json(
       [...dishesById.values()]
-        .map((dish) => describeDish(dish, ingredientsById, profile))
+        .map((dish) => ({ ...describeDish(dish, ingredientsById, profile), hidden: hidden.has(dish.id) }))
         .sort((a, b) => a.name.localeCompare(b.name, 'uk')),
     );
+  });
+
+  router.put('/:id/hidden', async (req, res) => {
+    const { hidden } = req.body ?? {};
+    if (typeof hidden !== 'boolean') throw new HttpError(400, 'Неправильний формат запиту');
+    const id = Number(req.params.id);
+    const { rows } = isIntInRange(id, 1, 2147483647)
+      ? await db.query('SELECT id FROM dishes WHERE id = $1', [id])
+      : { rows: [] };
+    if (rows.length === 0) throw new HttpError(404, 'Не знайдено');
+
+    await db.query(
+      hidden
+        ? 'INSERT INTO hidden_dishes (user_id, dish_id) VALUES ($1, $2) ON CONFLICT DO NOTHING'
+        : 'DELETE FROM hidden_dishes WHERE user_id = $1 AND dish_id = $2',
+      [req.userId, id],
+    );
+    res.status(204).end();
   });
 
   return router;
