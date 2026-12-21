@@ -82,6 +82,7 @@ function presentMenu(context, menu) {
     startDate: menu.startDate,
     totalCost: buildShoppingList(context, menu).total,
     weeklyBudget: profile.weeklyBudget,
+    dailyKcal: profile.dailyKcal,
     entries: menu.entries.map(({ id, day, slot, dishId }) => ({
       id, day, slot,
       dish: describeDish(dishesById.get(dishId), ingredientsById, profile),

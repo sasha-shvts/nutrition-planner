@@ -59,6 +59,13 @@ export function searchProducts(products, query, excluded) {
   );
 }
 
+/** Пояснення, якщо за день помітно менше норми (понад 10%), інакше null */
+export function calorieNotice(kcal, norm, meals) {
+  if (kcal >= norm * 0.9) return null;
+  const advice = meals < 5 ? ' Щоб наблизитися до норми, виберіть у профілі більше прийомів їжі.' : '';
+  return `Цього дня ${kcal} ккал, це менше за вашу норму ${norm} ккал. Порції не збільшуються понад подвійні, щоб залишатися реалістичними.${advice}`;
+}
+
 export function sumNutrition(entries) {
   const total = { kcal: 0, protein: 0, fat: 0, carbs: 0 };
   for (const { dish } of entries) {

@@ -5,7 +5,7 @@ import Card from '../components/Card.jsx';
 import DishCard from '../components/DishCard.jsx';
 import Message from '../components/Message.jsx';
 import ReplaceDialog from '../components/ReplaceDialog.jsx';
-import { dayTitle, money, shortDay, slotName, startDay, sumNutrition, todayString } from '../food.js';
+import { calorieNotice, dayTitle, money, shortDay, slotName, startDay, sumNutrition, todayString } from '../food.js';
 
 export default function Menu() {
   const [menu, setMenu] = useState(undefined);
@@ -94,6 +94,9 @@ export default function Menu() {
           <p className="text-sm text-cocoa-soft">
             За день: {total.kcal} ккал · Б {total.protein} г · Ж {total.fat} г · В {total.carbs} г
           </p>
+          <div className="mt-2">
+            <Message type="warning">{calorieNotice(total.kcal, menu.dailyKcal, entries.length)}</Message>
+          </div>
           <div
             className={`mt-3 grid gap-4 sm:grid-cols-2 ${entries.length === 4 ? 'lg:grid-cols-4' : entries.length === 2 ? '' : 'lg:grid-cols-3'}`}
           >

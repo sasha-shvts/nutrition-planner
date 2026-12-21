@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { expiryStatus, filterDishes, searchProducts } from '../src/food.js';
+import { expiryStatus, filterDishes, searchProducts, calorieNotice } from '../src/food.js';
 
 describe('expiryStatus', () => {
   const today = '2026-12-21';
@@ -38,5 +38,17 @@ describe('searchProducts', () => {
   it('шукає за частиною назви без урахування регістру й без уже виключених', () => {
     expect(searchProducts(products, ' КУ ', [3]).map((p) => p.id)).toEqual([1]);
     expect(searchProducts(products, '', [2]).map((p) => p.id)).toEqual([1, 3]);
+  });
+});
+
+describe('calorieNotice', () => {
+  it('мовчить, якщо до норми бракує не більше 10%', () => {
+    expect(calorieNotice(1800, 2000, 3)).toBeNull();
+    expect(calorieNotice(2300, 2000, 3)).toBeNull();
+  });
+
+  it('пояснює нестачу й радить більше прийомів їжі', () => {
+    expect(calorieNotice(1650, 2000, 2)).toMatch(/1650 ккал.*2000.*більше прийомів їжі/);
+    expect(calorieNotice(1650, 2000, 5)).not.toMatch(/більше прийомів їжі/);
   });
 });

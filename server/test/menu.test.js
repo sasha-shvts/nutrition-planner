@@ -193,3 +193,11 @@ describe('свої виключення та діабет', () => {
     }
   }, 20000);
 });
+
+describe('норма калорій у меню', () => {
+  it('меню повертає норму з профілю', async () => {
+    const user = await newUser({ mealsPerDay: 2, dailyKcal: 2400 });
+    const { body } = await user.post('/api/menu/generate');
+    expect(body.menu.dailyKcal).toBe(2400);
+  }, 20000);
+});
