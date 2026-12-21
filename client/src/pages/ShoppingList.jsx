@@ -57,8 +57,15 @@ export default function ShoppingList() {
   }
 
   return (
-    <section className="mx-auto max-w-2xl space-y-4">
-      <h1 className="text-3xl font-bold">Список покупок</h1>
+    <section className="mx-auto max-w-2xl space-y-4 print:max-w-none print:space-y-2">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h1 className="text-3xl font-bold">Список покупок</h1>
+        {list.items.length > 0 && (
+          <Button type="button" variant="secondary" className="print:hidden" onClick={() => window.print()}>
+            Друкувати
+          </Button>
+        )}
+      </div>
 
       <Message>{error}</Message>
       <Message type="success">{added > 0 && `Додано в комору: ${added}`}</Message>
@@ -76,37 +83,39 @@ export default function ShoppingList() {
         </>
       ) : (
         <>
-          {groupByCategory(list.items).map(([category, items]) => (
-            <Card key={category}>
-              <h2 className="font-semibold text-terracotta">{category}</h2>
-              <ul className="divide-y divide-sand">
-                {items.map((item) => {
-                  const key = shoppingKey(item);
-                  const done = checked.includes(key);
-                  return (
-                    <li key={item.ingredientId}>
-                      <label className="flex cursor-pointer items-center gap-3 py-3">
-                        <input
-                          type="checkbox"
-                          className="size-5 shrink-0 accent-terracotta"
-                          checked={done}
-                          onChange={() => toggle(key)}
-                        />
-                        <span className={`flex-1 ${done ? 'text-cocoa-soft line-through' : ''}`}>
-                          <span className="block font-medium">{item.name}</span>
-                          <span className="text-sm text-cocoa-soft">{amountText(item)}</span>
-                        </span>
-                        <span className="whitespace-nowrap">{money(item.cost)}</span>
-                      </label>
-                    </li>
-                  );
-                })}
-              </ul>
-            </Card>
-          ))}
+          <div className="space-y-4 print:columns-2 print:gap-8 print:space-y-3 print:text-xs">
+            {groupByCategory(list.items).map(([category, items]) => (
+              <Card key={category} className="print:p-0">
+                <h2 className="font-semibold text-terracotta">{category}</h2>
+                <ul className="divide-y divide-sand">
+                  {items.map((item) => {
+                    const key = shoppingKey(item);
+                    const done = checked.includes(key);
+                    return (
+                      <li key={item.ingredientId}>
+                        <label className="flex cursor-pointer items-center gap-3 py-3 print:break-inside-avoid print:gap-2 print:py-0.5">
+                          <input
+                            type="checkbox"
+                            className="size-5 shrink-0 accent-terracotta print:size-3"
+                            checked={done}
+                            onChange={() => toggle(key)}
+                          />
+                          <span className={`flex-1 ${done ? 'text-cocoa-soft line-through' : ''}`}>
+                            <span className="block font-medium">{item.name}</span>
+                            <span className="text-sm text-cocoa-soft print:text-[10px]">{amountText(item)}</span>
+                          </span>
+                          <span className="whitespace-nowrap">{money(item.cost)}</span>
+                        </label>
+                      </li>
+                    );
+                  })}
+                </ul>
+              </Card>
+            ))}
+          </div>
           <p className="text-right text-lg font-semibold">Разом: {money(list.total)}</p>
           <p className="text-sm text-cocoa-soft">Ціни орієнтовні.</p>
-          <div className="flex flex-wrap items-center gap-3">
+          <div className="flex flex-wrap items-center gap-3 print:hidden">
             <Button type="button" onClick={addToPantry} disabled={busy || bought.length === 0}>
               Додати куплене в комору{bought.length > 0 && ` (${bought.length})`}
             </Button>

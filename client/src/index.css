@@ -9,3 +9,10 @@
   --color-terracotta-dark: #933714;
   --color-sand: #eadcc9;
 }
+
+/* Друк: без кремового тла, тіней і зайвих відступів */
+@media print {
+  @page { margin: 15mm; }
+  .bg-cream { background: white; min-height: 0; }
+  .shadow-sm { box-shadow: none; }
+}

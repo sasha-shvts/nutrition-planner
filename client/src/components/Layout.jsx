@@ -19,7 +19,7 @@ export default function Layout() {
 
   return (
     <div className="flex min-h-screen flex-col bg-cream text-cocoa">
-      <header className="border-b border-sand">
+      <header className="border-b border-sand print:hidden">
         <div className="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-2 px-4 py-4">
           <Link to="/" onClick={() => setOpen(false)} className="text-lg font-semibold text-terracotta-dark">
             Планувальник харчування
@@ -67,11 +67,11 @@ export default function Layout() {
         </div>
       </header>
 
-      <main className="mx-auto w-full max-w-5xl flex-1 px-4 py-8">
+      <main className="mx-auto w-full max-w-5xl flex-1 px-4 py-8 print:p-0">
         <Outlet />
       </main>
 
-      <footer className="px-4 py-4 text-center text-sm text-cocoa-soft">
+      <footer className="px-4 py-4 text-center text-sm text-cocoa-soft print:hidden">
         Система допомагає планувати меню і не замінює консультацію лікаря.
       </footer>
     </div>

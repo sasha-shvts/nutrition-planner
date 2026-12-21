@@ -79,6 +79,13 @@ export function menuWarnings({ dailyCarbLimit, profileMeals }, carbs, meals) {
   return warnings;
 }
 
+/** Тиждень для друку: по одному рядку на день */
+export const weekRows = ({ startDate, entries }) =>
+  [0, 1, 2, 3, 4, 5, 6].map((day) => {
+    const list = entries.filter((e) => e.day === day);
+    return { title: dayTitle(startDate, day), entries: list, kcal: sumNutrition(list).kcal };
+  });
+
 export function sumNutrition(entries) {
   const total = { kcal: 0, protein: 0, fat: 0, carbs: 0 };
   for (const { dish } of entries) {
