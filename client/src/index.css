@@ -1,1 +1,11 @@
 @import 'tailwindcss';
+
+/* Теплий кремовий стиль */
+@theme {
+  --color-cream: #fbf5ec;
+  --color-cocoa: #3f2a1d;
+  --color-cocoa-soft: #7d6557;
+  --color-terracotta: #b4461f;
+  --color-terracotta-dark: #933714;
+  --color-sand: #eadcc9;
+}

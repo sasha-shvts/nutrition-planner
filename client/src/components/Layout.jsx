@@ -1,13 +1,35 @@
-import { Link, Outlet } from 'react-router-dom';
+import { Link, NavLink, Outlet } from 'react-router-dom';
+import { useAuth } from '../auth.jsx';
+
+const linkClass = ({ isActive }) =>
+  `rounded-full px-3 py-1.5 ${isActive ? 'bg-white font-medium text-terracotta' : 'hover:text-terracotta'}`;
 
 export default function Layout() {
+  const { isLoggedIn, logout } = useAuth();
+
   return (
-    <div className="flex min-h-screen flex-col bg-emerald-50 text-slate-800">
-      <header className="bg-emerald-700 text-white">
-        <div className="mx-auto max-w-5xl px-4 py-4">
-          <Link to="/" className="text-lg font-semibold">
+    <div className="flex min-h-screen flex-col bg-cream text-cocoa">
+      <header className="border-b border-sand">
+        <div className="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-2 px-4 py-4">
+          <Link to="/" className="text-lg font-semibold text-terracotta-dark">
             Планувальник харчування
           </Link>
+          <nav className="flex items-center gap-2 text-sm">
+            {isLoggedIn ? (
+              <>
+                <NavLink to="/profile" className={linkClass}>
+                  Профіль
+                </NavLink>
+                <button type="button" onClick={logout} className="cursor-pointer px-3 py-1.5 hover:text-terracotta">
+                  Вийти
+                </button>
+              </>
+            ) : (
+              <NavLink to="/login" className={linkClass}>
+                Увійти
+              </NavLink>
+            )}
+          </nav>
         </div>
       </header>
 
@@ -15,7 +37,7 @@ export default function Layout() {
         <Outlet />
       </main>
 
-      <footer className="px-4 py-4 text-center text-sm text-slate-500">
+      <footer className="px-4 py-4 text-center text-sm text-cocoa-soft">
         Система допомагає планувати меню і не замінює консультацію лікаря.
       </footer>
     </div>
