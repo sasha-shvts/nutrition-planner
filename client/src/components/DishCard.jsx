@@ -32,15 +32,15 @@ export default function DishCard({ dish, action, why, shortage }) {
       <p className="text-xs font-medium text-terracotta">
         {dish.mealTypes.map((type) => mealNames[type]).join(' · ')}
       </p>
-      <h3 className="mt-1 min-h-12 font-semibold">{dish.name}</h3>
-      <p className="mt-1 min-h-10 text-sm text-cocoa-soft">
+      <h3 className="mt-1 font-semibold sm:min-h-12">{dish.name}</h3>
+      <p className="mt-1 text-sm sm:min-h-10 text-cocoa-soft">
         {[`${kcal} ккал`, `Б ${protein} г`, `Ж ${fat} г`].map((part) => (
           <Fragment key={part}><span className="whitespace-nowrap">{part} ·</span> </Fragment>
         ))}
         <span className="whitespace-nowrap">В {carbs} г</span>
       </p>
       {/* Без порції та замін рядок лишається порожнім, але займає місце */}
-      <div className="mt-2 flex min-h-6 flex-wrap gap-1 text-xs font-medium">
+      <div className="mt-2 flex flex-wrap sm:min-h-6 gap-1 text-xs font-medium">
         {dish.portion !== 1 && (
           <span className="rounded-full bg-sand px-3 py-1">Порція ×{dish.portion.toLocaleString('uk-UA')}</span>
         )}
@@ -51,7 +51,7 @@ export default function DishCard({ dish, action, why, shortage }) {
 
       {/* Місце під два рядки тримаємо завжди, щоб картки лишалися на одному рівні */}
       {why && (
-        <div className="mt-2 min-h-8 text-xs font-medium">
+        <div className="mt-2 text-xs sm:min-h-8 font-medium">
           <Mark label="Є вдома" names={why.atHome} color="text-green-800" />
           <Mark label="Скоро зіпсується" names={why.expiring} color="text-amber-800" />
         </div>
