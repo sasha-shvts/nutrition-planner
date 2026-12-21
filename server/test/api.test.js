@@ -139,3 +139,27 @@ describe('комора', () => {
     expect((await owner.get('/api/pantry')).body).toHaveLength(1);
   });
 });
+
+describe('куплене в комору', () => {
+  it('додає всі продукти одним запитом', async () => {
+    const user = await newUser();
+    const res = await user.post('/api/pantry/bulk', {
+      items: [{ ingredientId: 1, grams: 800 }, { ingredientId: 2, grams: 500 }],
+    });
+
+    expect(res.status).toBe(201);
+    const pantry = (await user.get('/api/pantry')).body;
+    expect(pantry.map((i) => [i.ingredientId, i.grams]).sort()).toEqual([[1, 800], [2, 500]]);
+  });
+
+  it('не додає нічого, якщо хоч один рядок хибний', async () => {
+    const user = await newUser();
+    for (const items of [
+      [], 'x', [{ ingredientId: 1, grams: 800 }, { ingredientId: 99999, grams: 1 }],
+      [{ ingredientId: 1, grams: 0 }], [null],
+    ]) {
+      expect((await user.post('/api/pantry/bulk', { items })).status).toBe(400);
+    }
+    expect((await user.get('/api/pantry')).body).toEqual([]);
+  });
+});

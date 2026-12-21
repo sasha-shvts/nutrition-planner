@@ -49,6 +49,27 @@ export function pantryRouter(db) {
     res.status(201).json({ id: rows[0].id });
   });
 
+  // Усе куплене за списком: один запит, тому додається все або нічого
+  router.post('/bulk', async (req, res) => {
+    const items = req.body?.items;
+    check(Array.isArray(items) && items.length > 0 && items.length <= 200, 'Нічого додавати');
+    for (const item of items) {
+      check(isIntInRange(item?.ingredientId, 1, 2147483647), 'Такого продукту немає');
+      readAmount(item);
+    }
+    const ids = [...new Set(items.map((i) => i.ingredientId))];
+    const found = await db.query('SELECT id FROM ingredients WHERE id = ANY($1)', [ids]);
+    check(found.rows.length === ids.length, 'Такого продукту немає');
+
+    await db.query(
+      `INSERT INTO pantry_items (user_id, ingredient_id, grams)
+       SELECT $1, "ingredientId", grams
+       FROM json_to_recordset($2::json) AS i("ingredientId" int, grams int)`,
+      [req.userId, JSON.stringify(items)],
+    );
+    res.status(201).json({ added: items.length });
+  });
+
   router.put('/:id', async (req, res) => {
     const id = readId(req.params.id);
     const { grams, expiresAt } = readAmount(req.body);

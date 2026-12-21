@@ -42,13 +42,21 @@ export function filterDishes(dishes, { query = '', mealType = '', safeOnly = fal
   );
 }
 
-/** До 8 продуктів, назва яких містить запит і які ще не виключені */
+/** Ключ позначки «куплено»: якщо потрібна кількість зміниться, позначка зніметься */
+export const shoppingKey = (item) => `${item.ingredientId}:${item.neededGrams}`;
+
+/** Позначені позиції списку як продукти для комори: купують цілими упаковками */
+export const boughtItems = (items, checked) =>
+  items
+    .filter((item) => checked.includes(shoppingKey(item)))
+    .map(({ ingredientId, packs, packGrams }) => ({ ingredientId, grams: packs * packGrams }));
+
+/** Продукти, назва яких містить запит, без прихованих; без запиту всі */
 export function searchProducts(products, query, excluded) {
   const text = query.trim().toLocaleLowerCase('uk');
-  if (!text) return [];
-  return products
-    .filter((p) => !excluded.includes(p.id) && p.name.toLocaleLowerCase('uk').includes(text))
-    .slice(0, 8);
+  return products.filter(
+    (p) => !excluded.includes(p.id) && p.name.toLocaleLowerCase('uk').includes(text),
+  );
 }
 
 export function sumNutrition(entries) {

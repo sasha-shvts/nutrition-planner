@@ -5,10 +5,10 @@ import Card from '../components/Card.jsx';
 import Field from '../components/Field.jsx';
 import Message from '../components/Message.jsx';
 import PantryItem from '../components/PantryItem.jsx';
-import Select from '../components/Select.jsx';
+import ProductSearch from '../components/ProductSearch.jsx';
 import { todayString } from '../food.js';
 
-const emptyForm = { ingredientId: '', grams: '', expiresAt: '' };
+const emptyForm = { ingredientId: '', query: '', grams: '', expiresAt: '' };
 
 export default function Pantry() {
   const [items, setItems] = useState(null);
@@ -41,6 +41,10 @@ export default function Pantry() {
 
   async function handleAdd(event) {
     event.preventDefault();
+    if (!form.ingredientId) {
+      setError('Виберіть продукт зі списку');
+      return;
+    }
     const added = await change('/pantry', {
       method: 'POST',
       body: {
@@ -60,19 +64,13 @@ export default function Pantry() {
 
       <Card>
         <form onSubmit={handleAdd} className="grid items-end gap-3 sm:grid-cols-2 lg:grid-cols-[2fr_1fr_1fr_auto]">
-          <Select
+          <ProductSearch
             label="Продукт"
-            required
-            value={form.ingredientId}
-            onChange={(e) => setForm({ ...form, ingredientId: e.target.value })}
-          >
-            <option value="">Виберіть…</option>
-            {ingredients.map((ingredient) => (
-              <option key={ingredient.id} value={ingredient.id}>
-                {ingredient.name}
-              </option>
-            ))}
-          </Select>
+            products={ingredients}
+            query={form.query}
+            onQuery={(query) => setForm({ ...form, query, ingredientId: '' })}
+            onPick={(product) => setForm({ ...form, query: product.name, ingredientId: product.id })}
+          />
           <Field
             label="Кількість, г"
             type="number"

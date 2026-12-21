@@ -3,7 +3,7 @@ import { api } from '../api.js';
 import Button from '../components/Button.jsx';
 import Card from '../components/Card.jsx';
 import Message from '../components/Message.jsx';
-import { amountText, groupByCategory, money } from '../food.js';
+import { amountText, boughtItems, groupByCategory, money, shoppingKey } from '../food.js';
 
 // Відмітки «куплено» зберігаються в браузері
 function readChecked() {
@@ -19,6 +19,9 @@ export default function ShoppingList() {
   const [error, setError] = useState('');
   const [checked, setChecked] = useState(readChecked);
 
+  const [added, setAdded] = useState(0);
+  const [busy, setBusy] = useState(false);
+
   useEffect(() => {
     api('/shopping-list')
       .then(setList)
@@ -27,18 +30,38 @@ export default function ShoppingList() {
 
   if (!list) return error ? <Message>{error}</Message> : <p>Завантаження…</p>;
 
-  // Ключ містить кількість: якщо вона зміниться, позначка зніметься
-  const keyOf = (item) => `${item.ingredientId}:${item.neededGrams}`;
+  const bought = boughtItems(list.items, checked);
 
-  function toggle(key) {
-    const next = checked.includes(key) ? checked.filter((k) => k !== key) : [...checked, key];
+  function saveChecked(next) {
     setChecked(next);
     localStorage.setItem('checked', JSON.stringify(next));
+  }
+
+  function toggle(key) {
+    setAdded(0);
+    saveChecked(checked.includes(key) ? checked.filter((k) => k !== key) : [...checked, key]);
+  }
+
+  async function addToPantry() {
+    setError('');
+    setBusy(true);
+    try {
+      await api('/pantry/bulk', { method: 'POST', body: { items: bought } });
+      saveChecked([]);
+      setAdded(bought.length);
+      setList(await api('/shopping-list'));
+    } catch (err) {
+      setError(err.message);
+    }
+    setBusy(false);
   }
 
   return (
     <section className="mx-auto max-w-2xl space-y-4">
       <h1 className="text-3xl font-bold">Список покупок</h1>
+
+      <Message>{error}</Message>
+      <Message type="success">{added > 0 && `Додано в комору: ${added}`}</Message>
 
       {list.skipped > 0 && (
         <Message>
@@ -58,7 +81,7 @@ export default function ShoppingList() {
               <h2 className="font-semibold text-terracotta">{category}</h2>
               <ul className="divide-y divide-sand">
                 {items.map((item) => {
-                  const key = keyOf(item);
+                  const key = shoppingKey(item);
                   const done = checked.includes(key);
                   return (
                     <li key={item.ingredientId}>
@@ -83,6 +106,12 @@ export default function ShoppingList() {
           ))}
           <p className="text-right text-lg font-semibold">Разом: {money(list.total)}</p>
           <p className="text-sm text-cocoa-soft">Ціни орієнтовні.</p>
+          <div className="flex flex-wrap items-center gap-3">
+            <Button type="button" onClick={addToPantry} disabled={busy || bought.length === 0}>
+              Додати куплене в комору{bought.length > 0 && ` (${bought.length})`}
+            </Button>
+            <p className="text-sm text-cocoa-soft">Позначте куплене, і воно зʼявиться в коморі цілими упаковками.</p>
+          </div>
         </>
       )}
     </section>

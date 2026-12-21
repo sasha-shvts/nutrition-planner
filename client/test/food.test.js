@@ -37,6 +37,6 @@ describe('searchProducts', () => {
 
   it('шукає за частиною назви без урахування регістру й без уже виключених', () => {
     expect(searchProducts(products, ' КУ ', [3]).map((p) => p.id)).toEqual([1]);
-    expect(searchProducts(products, '', [])).toEqual([]);
+    expect(searchProducts(products, '', [2]).map((p) => p.id)).toEqual([1, 3]);
   });
 });
