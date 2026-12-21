@@ -6,13 +6,14 @@ import DishCard from '../components/DishCard.jsx';
 import MenuPrint from '../components/MenuPrint.jsx';
 import Message from '../components/Message.jsx';
 import ReplaceDialog from '../components/ReplaceDialog.jsx';
-import { calorieNotice, dayTitle, menuWarnings, money, repeatNotice, shortDay, slotName, startDay, sumNutrition, todayString } from '../food.js';
+import { calorieNotice, cookNotice, dayTitle, menuWarnings, money, repeatNotice, shortDay, slotName, startDay, sumNutrition, todayString } from '../food.js';
 
 export default function Menu() {
   const [menu, setMenu] = useState(undefined);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   const [replacing, setReplacing] = useState(null);
+  const [notice, setNotice] = useState('');
   // null: показуємо сьогоднішній день
   const [picked, setPicked] = useState(null);
 
@@ -27,8 +28,24 @@ export default function Menu() {
     setError('');
     setBusy(true);
     try {
+      setNotice('');
       setMenu((await api('/menu/generate', { method: 'POST' })).menu);
       setPicked(null);
+    } catch (err) {
+      setError(err.message);
+    }
+    setBusy(false);
+  }
+
+  async function cook(entry) {
+    if (!window.confirm(`Позначити «${entry.dish.name}» приготованою? Продукти спишуться з комори, скасувати це не можна.`)) return;
+    setError('');
+    setNotice('');
+    setBusy(true);
+    try {
+      const data = await api(`/menu/entries/${entry.id}/cook`, { method: 'POST' });
+      setMenu(data.menu);
+      setNotice(cookNotice(data.used));
     } catch (err) {
       setError(err.message);
     }
@@ -90,7 +107,10 @@ export default function Menu() {
                     key={index}
                     type="button"
                     aria-pressed={index === day}
-                    onClick={() => setPicked(index)}
+                    onClick={() => {
+                      setPicked(index);
+                      setNotice('');
+                    }}
                     className={`cursor-pointer rounded-2xl py-2 text-center ${
                       index === day ? 'bg-terracotta text-white' : 'bg-white hover:bg-sand'
                     }`}
@@ -107,6 +127,7 @@ export default function Menu() {
               За день: {total.kcal} ккал · Б {total.protein} г · Ж {total.fat} г · В {total.carbs} г
             </p>
             <div className="mt-2 space-y-2">
+              <Message type="success">{notice}</Message>
               {menuWarnings(menu, total.carbs, entries.length).map((text) => (
                 <Message key={text} type="warning">{text}</Message>
               ))}
@@ -121,9 +142,18 @@ export default function Menu() {
                   <DishCard
                     dish={entry.dish}
                     action={
-                      <Button type="button" variant="secondary" onClick={() => setReplacing(entry)}>
-                        Замінити
-                      </Button>
+                      entry.cooked ? (
+                        <p className="py-2 font-medium text-green-800">✓ Приготовано</p>
+                      ) : (
+                        <div className="flex flex-col gap-2">
+                          <Button type="button" onClick={() => cook(entry)} disabled={busy}>
+                            Приготовано
+                          </Button>
+                          <Button type="button" variant="secondary" onClick={() => setReplacing(entry)}>
+                            Замінити
+                          </Button>
+                        </div>
+                      )
                     }
                   />
                 </div>

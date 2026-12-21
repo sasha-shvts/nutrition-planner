@@ -5,7 +5,9 @@ export function shoppingList(entries, dishesById, ingredientsById, pantry, today
   const stock = createStock(pantry, today);
   const missing = new Map();
 
-  for (const { day, dishId } of [...entries].sort((a, b) => a.day - b.day)) {
+  // Приготоване вже зʼїли: його продукти не потрібні
+  const planned = entries.filter((e) => !e.cooked).sort((a, b) => a.day - b.day);
+  for (const { day, dishId } of planned) {
     for (const { ingredientId, grams } of dishesById.get(dishId).items) {
       if (ingredientsById.get(ingredientId).packPrice === 0) continue;
       const lack = stock.take(ingredientId, grams, day);

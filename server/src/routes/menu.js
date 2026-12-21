@@ -1,6 +1,7 @@
 import { Router } from 'express';
 import { describeDish, loadCatalog } from '../catalog.js';
 import { categoryOf, categoryOrder } from '../categories.js';
+import { consumePantry } from '../core/cook.js';
 import { buildMenu, replacementProblem } from '../core/planner.js';
 import { portionDish } from '../core/portion.js';
 import { bannedIngredients, withoutBanned } from '../core/safety.js';
@@ -59,7 +60,7 @@ async function loadContext(db, userId, menu) {
 async function loadMenu(db, userId) {
   const { rows } = await db.query(
     `SELECT m.id AS "menuId", to_char(m.start_date, 'YYYY-MM-DD') AS "startDate",
-            e.id, e.day, e.slot, e.dish_id AS "dishId"
+            e.id, e.day, e.slot, e.dish_id AS "dishId", e.cooked
      FROM menus m JOIN menu_entries e ON e.menu_id = m.id
      WHERE m.id = (SELECT max(id) FROM menus WHERE user_id = $1)
      ORDER BY e.day, e.id`,
@@ -100,11 +101,16 @@ function presentMenu(context, menu) {
     dailyKcal: profile.dailyKcal,
     dailyCarbLimit: profile.dailyCarbLimit,
     profileMeals: profile.mealsPerDay,
-    entries: menu.entries.map(({ id, day, slot, dishId }) => ({
-      id, day, slot,
+    entries: menu.entries.map(({ id, day, slot, dishId, cooked }) => ({
+      id, day, slot, cooked,
       dish: describeDish(dishesById.get(dishId), ingredientsById, profile),
     })),
   };
+}
+
+// Приготовану страву вже не замінити й не приготувати вдруге
+function checkNotCooked(menu, index) {
+  if (menu.entries[index].cooked) throw new HttpError(409, 'Цю страву вже приготовано');
 }
 
 async function findEntry(db, userId, rawId) {
@@ -165,8 +171,46 @@ export function menuRouter(db) {
     res.status(201).json({ menu: presentMenu(context, await loadMenu(db, req.userId)) });
   });
 
+  router.post('/entries/:id/cook', async (req, res) => {
+    const { menu, index } = await findEntry(db, req.userId, req.params.id);
+    checkNotCooked(menu, index);
+    const context = await loadContext(db, req.userId, menu);
+    const entry = menu.entries[index];
+    const { changes, used } = consumePantry(
+      context.pantry, context.dishesById.get(entry.dishId).items, todayInKyiv(),
+    );
+
+    // Один запит: позначка й комора змінюються разом, а повторне натискання нічого не списує
+    const { rows } = await db.query(
+      `WITH mark AS (
+         UPDATE menu_entries SET cooked = TRUE WHERE id = $1 AND NOT cooked RETURNING id
+       ), change AS (
+         SELECT c.id, c.grams FROM json_to_recordset($2::json) AS c(id int, grams int), mark
+       ), removed AS (
+         DELETE FROM pantry_items p USING change c WHERE p.id = c.id AND c.grams = 0
+       ), updated AS (
+         UPDATE pantry_items p SET grams = c.grams FROM change c WHERE p.id = c.id AND c.grams > 0
+       )
+       SELECT id FROM mark`,
+      [entry.id, JSON.stringify(changes)],
+    );
+    if (rows.length === 0) throw new HttpError(409, 'Цю страву вже приготовано');
+
+    const [updatedMenu, updatedContext] = await Promise.all([
+      loadMenu(db, req.userId),
+      loadContext(db, req.userId, menu),
+    ]);
+    res.json({
+      menu: presentMenu(updatedContext, updatedMenu),
+      used: used.map(({ ingredientId, grams }) => ({
+        name: context.ingredientsById.get(ingredientId).name, grams,
+      })),
+    });
+  });
+
   router.get('/entries/:id/alternatives', async (req, res) => {
     const { menu, index } = await findEntry(db, req.userId, req.params.id);
+    checkNotCooked(menu, index);
     const context = await loadContext(db, req.userId, menu);
     const options = [...context.dishesById.values()]
       .filter((d) => d.id !== menu.entries[index].dishId && !problemFor(context, menu, index, d))
@@ -177,6 +221,7 @@ export function menuRouter(db) {
 
   router.put('/entries/:id', async (req, res) => {
     const { menu, index } = await findEntry(db, req.userId, req.params.id);
+    checkNotCooked(menu, index);
     const context = await loadContext(db, req.userId, menu);
     const dishId = req.body?.dishId;
     const dish = isIntInRange(dishId, 1, 2147483647) ? context.dishesById.get(dishId) : null;

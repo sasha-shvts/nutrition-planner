@@ -283,6 +283,39 @@ describe('необовʼязкові інгредієнти', () => {
   });
 });
 
+describe('«Приготовано»', () => {
+  it('списує продукти з комори один раз і не повертає їх у покупки', async () => {
+    const user = await newUser();
+    const { menu } = (await user.post('/api/menu/generate')).body;
+    const entry = menu.entries[0];
+    const before = (await user.get('/api/shopping-list')).body;
+    const item = entry.dish.items.find((i) => i.name !== 'Вода');
+    const { rows } = await db.query('SELECT id FROM ingredients WHERE name = $1', [item.name]);
+    await user.post('/api/pantry', { ingredientId: rows[0].id, grams: item.grams + 25 });
+
+    const res = await user.post(`/api/menu/entries/${entry.id}/cook`);
+
+    expect(res.status).toBe(200);
+    expect(res.body.used).toEqual([{ name: item.name, grams: item.grams }]);
+    expect(res.body.menu.entries.find((e) => e.id === entry.id).cooked).toBe(true);
+    expect((await user.get('/api/pantry')).body.map((p) => p.grams)).toEqual([25]);
+    const after = (await user.get('/api/shopping-list')).body;
+    expect(after.total).toBeLessThanOrEqual(before.total);
+
+    expect((await user.post(`/api/menu/entries/${entry.id}/cook`)).status).toBe(409);
+    expect((await user.put(`/api/menu/entries/${entry.id}`, { dishId: 1 })).status).toBe(409);
+    expect((await user.get('/api/pantry')).body.map((p) => p.grams)).toEqual([25]);
+  });
+
+  it('чужу страву позначити не можна', async () => {
+    const owner = await newUser();
+    const { menu } = (await owner.post('/api/menu/generate')).body;
+    const other = await newUser();
+
+    expect((await other.post(`/api/menu/entries/${menu.entries[0].id}/cook`)).status).toBe(404);
+  });
+});
+
 describe('старе меню', () => {
   it('не рахує продукти, термін яких уже минув', async () => {
     const user = await newUser();

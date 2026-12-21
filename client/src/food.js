@@ -87,6 +87,12 @@ export function repeatNotice(entries) {
     : null;
 }
 
+/** Що сталося з коморою після «Приготовано» */
+export function cookNotice(used) {
+  if (used.length === 0) return 'Позначено. У коморі не було продуктів цієї страви, тож нічого не списано.';
+  return `З комори списано: ${used.map((u) => `${u.name} ${u.grams} г`).join(', ')}.`;
+}
+
 /** Тиждень для друку: по одному рядку на день */
 export const weekRows = ({ startDate, entries }) =>
   [0, 1, 2, 3, 4, 5, 6].map((day) => {
