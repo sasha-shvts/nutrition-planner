@@ -6,9 +6,9 @@ import { applySchema, seedDatabase } from '../db/seed.js';
 const byName = new Map(ingredients.map((i) => [i.name, i]));
 
 describe('початкові дані', () => {
-  it('містять щонайменше 80 інгредієнтів і 60 страв', () => {
+  it('містять щонайменше 80 інгредієнтів і 100 страв', () => {
     expect(ingredients.length).toBeGreaterThanOrEqual(80);
-    expect(dishes.length).toBeGreaterThanOrEqual(60);
+    expect(dishes.length).toBeGreaterThanOrEqual(100);
   });
 
   it.each(['breakfast', 'lunch', 'dinner', 'snack'])('мають 15+ страв типу %s', (type) => {
@@ -17,6 +17,10 @@ describe('початкові дані', () => {
 
   it('мають щонайменше 5 складених інгредієнтів', () => {
     expect(ingredients.filter((i) => i.parts.length > 0).length).toBeGreaterThanOrEqual(5);
+  });
+
+  it('мають покроковий рецепт для кожної страви', () => {
+    for (const d of dishes) expect(d.steps.split('\n').length, d.name).toBeGreaterThanOrEqual(3);
   });
 
   it('не мають повторів назв', () => {

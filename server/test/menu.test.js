@@ -1,3 +1,4 @@
+import { dishes } from '../db/data.js';
 import { PGlite } from '@electric-sql/pglite';
 import request from 'supertest';
 import { beforeAll, describe, expect, it } from 'vitest';
@@ -37,7 +38,7 @@ describe('GET /api/dishes', () => {
     const { body } = await user.get('/api/dishes');
 
     const pesto = body.find((d) => d.name === 'Паста з песто та куркою');
-    expect(body).toHaveLength(62);
+    expect(body).toHaveLength(dishes.length);
     expect(pesto.safe).toBe(false);
     expect(pesto.reasons[0].path).toEqual(['Соус песто', 'Кедрові горіхи']);
     expect(pesto.nutrition.kcal).toBeGreaterThan(0);
