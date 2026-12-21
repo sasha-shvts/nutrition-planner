@@ -1,5 +1,6 @@
 // Завантажує довідник інгредієнтів і страв у вигляді, який розуміє алгоритм.
 import { dishNutrition } from './core/nutrition.js';
+import { renderSteps } from './core/recipe.js';
 import { bannedIngredients, checkDish, withoutBanned } from './core/safety.js';
 
 export async function loadCatalog(db) {
@@ -35,7 +36,7 @@ export function describeDish(source, ingredientsById, profile) {
     id: dish.id,
     name: dish.name,
     mealTypes: dish.mealTypes,
-    steps: dish.steps,
+    steps: renderSteps(dish.steps, dish.removed),
     portion: dish.portion ?? 1,
     items: dish.items.map((i) => ({ name: ingredientsById.get(i.ingredientId).name, grams: i.grams })),
     nutrition: Object.fromEntries(

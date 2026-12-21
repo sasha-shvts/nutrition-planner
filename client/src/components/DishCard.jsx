@@ -61,11 +61,6 @@ export default function DishCard({ dish, action }) {
             </li>
           ))}
         </ul>
-        {dish.removed.length > 0 && (
-          <p className="mt-2 font-medium text-amber-900">
-            Готуйте без цього: {removedText}. Пропустіть у рецепті.
-          </p>
-        )}
         <p className="mt-2 whitespace-pre-line">{dish.steps}</p>
       </details>
 
