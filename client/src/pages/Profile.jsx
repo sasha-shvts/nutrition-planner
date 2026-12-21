@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { api } from '../api.js';
 import Button from '../components/Button.jsx';
+import CalorieCalculator from '../components/CalorieCalculator.jsx';
 import Card from '../components/Card.jsx';
 import ExcludedProducts from '../components/ExcludedProducts.jsx';
 import Field from '../components/Field.jsx';
@@ -145,6 +146,7 @@ export default function Profile() {
           <option value="4">4</option>
           <option value="5">5</option>
         </Select>
+        <CalorieCalculator diabetes={form.diabetes} onApply={(dailyKcal) => update({ dailyKcal })} />
       </Card>
 
       <Message>{error}</Message>

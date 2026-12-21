@@ -167,3 +167,11 @@ https://fdc.nal.usda.gov (файл `FoodData_Central_sr_legacy_food_csv_2018-04.
 | Гранола з горіхами | 171646 | Cereals ready-to-eat, granola, homemade |
 | Арахісова паста | 174266 | Peanut butter, smooth style, with salt (Includes foods for USDA's Food Distribution Program) |
 | Бульйонний кубик | 171562 | Soup, chicken broth or bouillon, dry |
+
+## Норма калорій
+
+Mifflin M. D., St Jeor S. T., Hill L. A., Scott B. J., Daugherty S. A., Koh Y. O. A new predictive equation for resting energy expenditure in healthy individuals. *The American Journal of Clinical Nutrition*. 1990. Vol. 51, No. 2. P. 241–247.
+
+Коефіцієнти активності (1,2; 1,375; 1,55; 1,725; 1,9) є загальноприйнятими множниками і не входять до цієї статті.
+
+Діапазон вуглеводів (45–65% калорій): Institute of Medicine. *Dietary Reference Intakes for Energy, Carbohydrate, Fiber, Fat, Fatty Acids, Cholesterol, Protein, and Amino Acids*. Washington, DC: The National Academies Press, 2005.
