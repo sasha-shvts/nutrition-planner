@@ -1,47 +1,69 @@
+import { useState } from 'react';
 import { Link, NavLink, Outlet } from 'react-router-dom';
 import { useAuth } from '../auth.jsx';
 
 const linkClass = ({ isActive }) =>
   `rounded-full px-3 py-1.5 ${isActive ? 'bg-white font-medium text-terracotta' : 'hover:text-terracotta'}`;
 
+const links = [
+  ['/menu', 'Меню'],
+  ['/shopping', 'Покупки'],
+  ['/dishes', 'Страви'],
+  ['/pantry', 'Комора'],
+  ['/profile', 'Профіль'],
+];
+
 export default function Layout() {
   const { isLoggedIn, logout } = useAuth();
+  const [open, setOpen] = useState(false);
 
   return (
     <div className="flex min-h-screen flex-col bg-cream text-cocoa">
       <header className="border-b border-sand">
         <div className="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-2 px-4 py-4">
-          <Link to="/" className="text-lg font-semibold text-terracotta-dark">
+          <Link to="/" onClick={() => setOpen(false)} className="text-lg font-semibold text-terracotta-dark">
             Планувальник харчування
           </Link>
-          <nav className="flex flex-wrap items-center gap-1 text-sm sm:gap-2">
-            {isLoggedIn ? (
-              <>
-                <NavLink to="/menu" className={linkClass}>
-                  Меню
-                </NavLink>
-                <NavLink to="/shopping" className={linkClass}>
-                  Покупки
-                </NavLink>
-                <NavLink to="/dishes" className={linkClass}>
-                  Страви
-                </NavLink>
-                <NavLink to="/pantry" className={linkClass}>
-                  Комора
-                </NavLink>
-                <NavLink to="/profile" className={linkClass}>
-                  Профіль
-                </NavLink>
-                <button type="button" onClick={logout} className="cursor-pointer px-3 py-1.5 hover:text-terracotta">
+
+          {isLoggedIn ? (
+            <>
+              {/* На телефоні посилання ховаються під кнопку */}
+              <button
+                type="button"
+                className="cursor-pointer rounded-full border border-sand bg-white px-3 py-1.5 sm:hidden"
+                aria-expanded={open}
+                aria-label="Меню сайту"
+                onClick={() => setOpen(!open)}
+              >
+                ☰
+              </button>
+              <nav
+                className={`${open ? 'flex' : 'hidden'} w-full flex-col gap-1 text-sm sm:flex sm:w-auto sm:flex-row sm:items-center sm:gap-2`}
+              >
+                {links.map(([to, label]) => (
+                  <NavLink key={to} to={to} className={linkClass} onClick={() => setOpen(false)}>
+                    {label}
+                  </NavLink>
+                ))}
+                <button
+                  type="button"
+                  onClick={() => {
+                    setOpen(false);
+                    logout();
+                  }}
+                  className="cursor-pointer px-3 py-1.5 text-left hover:text-terracotta"
+                >
                   Вийти
                 </button>
-              </>
-            ) : (
+              </nav>
+            </>
+          ) : (
+            <nav className="text-sm">
               <NavLink to="/login" className={linkClass}>
                 Увійти
               </NavLink>
-            )}
-          </nav>
+            </nav>
+          )}
         </div>
       </header>
 

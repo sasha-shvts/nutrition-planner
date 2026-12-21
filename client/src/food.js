@@ -57,3 +57,33 @@ export function dayTitle(startDate, day) {
 }
 
 export const money = (value) => `${value.toLocaleString('uk-UA', { maximumFractionDigits: 2 })} грн`;
+
+const EGG_GRAMS = 55;
+
+export function amountText({ name, neededGrams, packs, packGrams }) {
+  const amount = (grams) =>
+    name === 'Яйця' ? `${Math.ceil(grams / EGG_GRAMS)} шт.` : `${grams} г`;
+  const approx = name === 'Яйця' ? '≈ ' : '';
+  return `потрібно ${approx}${amount(neededGrams)} · упаковок: ${packs} по ${amount(packGrams)}`;
+}
+
+/** [[відділ, позиції], …] у тому порядку, в якому їх віддав сервер */
+export function groupByCategory(items) {
+  const groups = new Map();
+  for (const item of items) {
+    if (!groups.has(item.category)) groups.set(item.category, []);
+    groups.get(item.category).push(item);
+  }
+  return [...groups];
+}
+
+export function startDay(startDate, today) {
+  const day = Math.round((Date.parse(today) - Date.parse(startDate)) / 86_400_000);
+  return day >= 0 && day < 7 ? day : 0;
+}
+
+export const shortDay = (startDate, day) => {
+  const [name, date] = dayTitle(startDate, day).split(', ');
+  const short = { Понеділок: 'Пн', Вівторок: 'Вт', Середа: 'Ср', Четвер: 'Чт', 'Пʼятниця': 'Пт', Субота: 'Сб', Неділя: 'Нд' };
+  return { name: short[name], date };
+};

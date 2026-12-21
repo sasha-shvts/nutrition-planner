@@ -5,13 +5,15 @@ import Card from '../components/Card.jsx';
 import DishCard from '../components/DishCard.jsx';
 import Message from '../components/Message.jsx';
 import ReplaceDialog from '../components/ReplaceDialog.jsx';
-import { dayTitle, mealNames, money, sumNutrition } from '../food.js';
+import { dayTitle, mealNames, money, shortDay, startDay, sumNutrition, todayString } from '../food.js';
 
 export default function Menu() {
   const [menu, setMenu] = useState(undefined);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   const [replacing, setReplacing] = useState(null);
+  // null: показуємо сьогоднішній день
+  const [picked, setPicked] = useState(null);
 
   useEffect(() => {
     api('/menu')
@@ -25,6 +27,7 @@ export default function Menu() {
     setBusy(true);
     try {
       setMenu((await api('/menu/generate', { method: 'POST' })).menu);
+      setPicked(null);
     } catch (err) {
       setError(err.message);
     }
@@ -33,7 +36,9 @@ export default function Menu() {
 
   if (menu === undefined) return error ? <Message>{error}</Message> : <p>Завантаження…</p>;
 
-  const days = [...new Set(menu?.entries.map((e) => e.day))];
+  const day = menu ? (picked ?? startDay(menu.startDate, todayString())) : 0;
+  const entries = menu?.entries.filter((e) => e.day === day) ?? [];
+  const total = sumNutrition(entries);
 
   return (
     <section className="space-y-6">
@@ -63,33 +68,51 @@ export default function Menu() {
         </Card>
       )}
 
-      {days.map((day) => {
-        const entries = menu.entries.filter((e) => e.day === day);
-        const total = sumNutrition(entries);
-        return (
-          <section key={day}>
-            <h2 className="text-xl font-semibold">{dayTitle(menu.startDate, day)}</h2>
-            <p className="text-sm text-cocoa-soft">
-              За день: {total.kcal} ккал · Б {total.protein} г · Ж {total.fat} г · В {total.carbs} г
-            </p>
-            <div className={`mt-3 grid gap-4 sm:grid-cols-2 ${entries.length === 4 ? 'lg:grid-cols-4' : 'lg:grid-cols-3'}`}>
-              {entries.map((entry) => (
-                <div key={entry.id} className="flex flex-col">
-                  <p className="mb-1 text-sm font-medium">{mealNames[entry.slot]}</p>
-                  <DishCard
-                    dish={entry.dish}
-                    action={
-                      <Button type="button" variant="secondary" onClick={() => setReplacing(entry)}>
-                        Замінити
-                      </Button>
-                    }
-                  />
-                </div>
-              ))}
-            </div>
-          </section>
-        );
-      })}
+      {menu && (
+        <section>
+          <div className="grid grid-cols-7 gap-1 sm:gap-2" aria-label="День тижня">
+            {[0, 1, 2, 3, 4, 5, 6].map((index) => {
+              const { name, date } = shortDay(menu.startDate, index);
+              return (
+                <button
+                  key={index}
+                  type="button"
+                  aria-pressed={index === day}
+                  onClick={() => setPicked(index)}
+                  className={`cursor-pointer rounded-2xl py-2 text-center ${
+                    index === day ? 'bg-terracotta text-white' : 'bg-white hover:bg-sand'
+                  }`}
+                >
+                  <span className="block text-sm font-medium">{name}</span>
+                  <span className="block text-xs">{date}</span>
+                </button>
+              );
+            })}
+          </div>
+
+          <h2 className="mt-4 text-xl font-semibold">{dayTitle(menu.startDate, day)}</h2>
+          <p className="text-sm text-cocoa-soft">
+            За день: {total.kcal} ккал · Б {total.protein} г · Ж {total.fat} г · В {total.carbs} г
+          </p>
+          <div
+            className={`mt-3 grid gap-4 sm:grid-cols-2 ${entries.length === 4 ? 'lg:grid-cols-4' : 'lg:grid-cols-3'}`}
+          >
+            {entries.map((entry) => (
+              <div key={entry.id} className="flex flex-col">
+                <p className="mb-1 text-sm font-medium">{mealNames[entry.slot]}</p>
+                <DishCard
+                  dish={entry.dish}
+                  action={
+                    <Button type="button" variant="secondary" onClick={() => setReplacing(entry)}>
+                      Замінити
+                    </Button>
+                  }
+                />
+              </div>
+            ))}
+          </div>
+        </section>
+      )}
 
       {replacing && (
         <ReplaceDialog

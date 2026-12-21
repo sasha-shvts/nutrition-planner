@@ -3,7 +3,7 @@ import { api } from '../api.js';
 import Button from '../components/Button.jsx';
 import Card from '../components/Card.jsx';
 import Message from '../components/Message.jsx';
-import { money } from '../food.js';
+import { amountText, groupByCategory, money } from '../food.js';
 
 // Відмітки «куплено» зберігаються в браузері
 function readChecked() {
@@ -53,31 +53,34 @@ export default function ShoppingList() {
         </>
       ) : (
         <>
-          <Card as="ul" className="divide-y divide-sand">
-            {list.items.map((item) => {
-              const key = keyOf(item);
-              const done = checked.includes(key);
-              return (
-                <li key={item.ingredientId}>
-                  <label className="flex cursor-pointer items-center gap-3 py-3">
-                    <input
-                      type="checkbox"
-                      className="size-5 shrink-0 accent-terracotta"
-                      checked={done}
-                      onChange={() => toggle(key)}
-                    />
-                    <span className={`flex-1 ${done ? 'text-cocoa-soft line-through' : ''}`}>
-                      <span className="block font-medium">{item.name}</span>
-                      <span className="text-sm text-cocoa-soft">
-                        потрібно {item.neededGrams} г · упаковок: {item.packs} по {item.packGrams} г
-                      </span>
-                    </span>
-                    <span className="whitespace-nowrap">{money(item.cost)}</span>
-                  </label>
-                </li>
-              );
-            })}
-          </Card>
+          {groupByCategory(list.items).map(([category, items]) => (
+            <Card key={category}>
+              <h2 className="font-semibold text-terracotta">{category}</h2>
+              <ul className="divide-y divide-sand">
+                {items.map((item) => {
+                  const key = keyOf(item);
+                  const done = checked.includes(key);
+                  return (
+                    <li key={item.ingredientId}>
+                      <label className="flex cursor-pointer items-center gap-3 py-3">
+                        <input
+                          type="checkbox"
+                          className="size-5 shrink-0 accent-terracotta"
+                          checked={done}
+                          onChange={() => toggle(key)}
+                        />
+                        <span className={`flex-1 ${done ? 'text-cocoa-soft line-through' : ''}`}>
+                          <span className="block font-medium">{item.name}</span>
+                          <span className="text-sm text-cocoa-soft">{amountText(item)}</span>
+                        </span>
+                        <span className="whitespace-nowrap">{money(item.cost)}</span>
+                      </label>
+                    </li>
+                  );
+                })}
+              </ul>
+            </Card>
+          ))}
           <p className="text-right text-lg font-semibold">Разом: {money(list.total)}</p>
           <p className="text-sm text-cocoa-soft">Ціни орієнтовні.</p>
         </>

@@ -1,5 +1,6 @@
 import { Router } from 'express';
 import { describeDish, loadCatalog } from '../catalog.js';
+import { categoryOf, categoryOrder } from '../categories.js';
 import { buildMenu, replacementProblem } from '../core/planner.js';
 import { portionDish } from '../core/portion.js';
 import { shoppingList } from '../core/shopping.js';
@@ -63,9 +64,13 @@ function buildShoppingList(context, menu) {
     items: list.items
       .map((item) => {
         const { name, packGrams } = ingredientsById.get(item.ingredientId);
-        return { ...item, name, packGrams };
+        return { ...item, name, packGrams, category: categoryOf(name) };
       })
-      .sort((a, b) => a.name.localeCompare(b.name, 'uk')),
+      .sort(
+        (a, b) =>
+          categoryOrder.indexOf(a.category) - categoryOrder.indexOf(b.category) ||
+          a.name.localeCompare(b.name, 'uk'),
+      ),
     total: list.total,
     skipped: menu.entries.length - safe.length,
   };
