@@ -2,17 +2,33 @@ import { existsSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import express from 'express';
+import { requireAuth } from './middleware/auth.js';
+import { authRouter } from './routes/auth.js';
+import { pantryRouter } from './routes/pantry.js';
+import { profileRouter } from './routes/profile.js';
 
 const currentDir = path.dirname(fileURLToPath(import.meta.url));
 const clientDir = path.resolve(currentDir, '../../client/dist');
 
-export function createApp() {
+export function createApp({ db, jwtSecret } = {}) {
   const app = express();
   app.use(express.json());
 
   app.get('/api/health', (req, res) => {
     res.json({ status: 'ok' });
   });
+
+  // Без бази (у тесті health) доступна лише перевірка стану
+  if (db) {
+    const auth = requireAuth(jwtSecret);
+    app.use('/api/auth', authRouter(db, jwtSecret));
+    app.use('/api/profile', auth, profileRouter(db));
+    app.use('/api/pantry', auth, pantryRouter(db));
+    app.get('/api/ingredients', auth, async (req, res) => {
+      const { rows } = await db.query('SELECT id, name FROM ingredients ORDER BY name');
+      res.json(rows);
+    });
+  }
 
   app.use('/api', (req, res) => {
     res.status(404).json({ error: 'Не знайдено' });
@@ -26,6 +42,13 @@ export function createApp() {
       res.sendFile(path.join(clientDir, 'index.html'));
     });
   }
+
+  app.use((error, req, res, next) => {
+    const status = error.status ?? 500;
+    if (status >= 500) console.error(error);
+    // Подробиці внутрішніх помилок користувачу не показуємо
+    res.status(status).json({ error: status >= 500 ? 'Помилка на сервері' : error.message });
+  });
 
   return app;
 }

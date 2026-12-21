@@ -12,6 +12,7 @@ React, Vite, Tailwind CSS, Node.js, Express, PostgreSQL (Neon), Vitest.
 Потрібен Node.js 22.12 або новіший.
 
 У файлі `server/.env` має бути рядок `DATABASE_URL="postgresql://..."`.
+Секрет `JWT_SECRET` команда `npm run db:setup` додає сама.
 
 ```bash
 npm install        # встановити пакети
