@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { expiryStatus, filterDishes, searchProducts, calorieNotice, menuWarnings, repeatNotice, cookNotice, weekSummary, pantryText } from '../src/food.js';
+import { expiryStatus, filterDishes, searchProducts, calorieNotice, menuWarnings, repeatNotice, cookNotice, weekSummary, pantryText, expiryReminder } from '../src/food.js';
 
 describe('expiryStatus', () => {
   const today = '2026-12-21';
@@ -140,5 +140,26 @@ describe('з того, що є', () => {
   it('пише, чого бракує', () => {
     expect(pantryText({ have: 3, missing: [] })).toBe('Усе потрібне є вдома');
     expect(pantryText({ have: 1, missing: ['Цибуля', 'Морква'] })).toBe('Бракує: цибуля, морква');
+  });
+});
+
+describe('expiryReminder', () => {
+  const item = (name, expiresAt) => ({ name, expiresAt });
+  const today = '2026-12-21';
+
+  it('перелічує, що скоро зіпсується і за скільки днів, та окремо прострочене', () => {
+    const items = [
+      item('Кефір', '2026-12-20'), item('Молоко', '2026-12-21'), item('Банан', '2026-12-22'),
+      item('Куряче філе', '2026-12-24'), item('Банан', '2026-12-23'), item('Рис', '2027-05-01'), item('Сіль', null),
+    ];
+
+    expect(expiryReminder(items, today)).toEqual({
+      soon: 'Використайте скоро: молоко (сьогодні), банан (завтра), куряче філе (за 3 дні).',
+      expired: 'Прострочено: кефір. Меню ці продукти не враховує.',
+    });
+  });
+
+  it('без таких продуктів мовчить', () => {
+    expect(expiryReminder([item('Рис', null)], today)).toEqual({ soon: null, expired: null });
   });
 });

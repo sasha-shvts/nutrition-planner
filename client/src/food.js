@@ -168,3 +168,27 @@ export function weekSummary({ entries, dailyKcal }) {
   );
   return { days, average, scale: Math.max(dailyKcal, ...days.map((d) => d.kcal)) };
 }
+
+const whenText = (days) => (days === 0 ? 'сьогодні' : days === 1 ? 'завтра' : `за ${days} дні`);
+
+/** Нагадування над коморою: що використати скоро і що вже прострочене */
+export function expiryReminder(items, today) {
+  const soon = new Map();
+  const expired = new Set();
+  // Спершу найближчий термін, щоб продукт із кількох записів називався раз
+  const dated = items.filter((i) => i.expiresAt).sort((a, b) => a.expiresAt.localeCompare(b.expiresAt));
+  for (const { name, expiresAt } of dated) {
+    const status = expiryStatus(expiresAt, today);
+    const lower = name.toLocaleLowerCase('uk');
+    if (status === 'expired') expired.add(lower);
+    if (status === 'soon' && !soon.has(lower)) {
+      soon.set(lower, (Date.parse(expiresAt) - Date.parse(today)) / 86_400_000);
+    }
+  }
+  return {
+    soon: soon.size
+      ? `Використайте скоро: ${[...soon].map(([name, days]) => `${name} (${whenText(days)})`).join(', ')}.`
+      : null,
+    expired: expired.size ? `Прострочено: ${[...expired].join(', ')}. Меню ці продукти не враховує.` : null,
+  };
+}

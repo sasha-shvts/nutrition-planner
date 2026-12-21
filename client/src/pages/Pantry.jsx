@@ -6,7 +6,7 @@ import Field from '../components/Field.jsx';
 import Message from '../components/Message.jsx';
 import PantryItem from '../components/PantryItem.jsx';
 import ProductSearch from '../components/ProductSearch.jsx';
-import { todayString } from '../food.js';
+import { expiryReminder, todayString } from '../food.js';
 
 const emptyForm = { ingredientId: '', query: '', grams: '', expiresAt: '' };
 
@@ -58,9 +58,14 @@ export default function Pantry() {
 
   if (!items) return error ? <Message>{error}</Message> : <p>Завантаження…</p>;
 
+  const reminder = expiryReminder(items, today);
+
   return (
     <section className="space-y-4">
       <h1 className="text-3xl font-bold">Комора</h1>
+
+      <Message type="warning">{reminder.soon}</Message>
+      <Message>{reminder.expired}</Message>
 
       <Card>
         <form onSubmit={handleAdd} className="grid items-end gap-3 sm:grid-cols-2 lg:grid-cols-[2fr_1fr_1fr_auto]">
