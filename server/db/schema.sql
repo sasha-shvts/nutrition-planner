@@ -1,0 +1,72 @@
+CREATE TABLE IF NOT EXISTS users (
+  id            SERIAL PRIMARY KEY,
+  email         TEXT NOT NULL UNIQUE,
+  password_hash TEXT NOT NULL,
+  created_at    TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+CREATE TABLE IF NOT EXISTS profiles (
+  user_id          INTEGER PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+  allergens        TEXT[] NOT NULL DEFAULT '{}',
+  daily_kcal       INTEGER NOT NULL DEFAULT 2000 CHECK (daily_kcal > 0),
+  daily_carb_limit INTEGER CHECK (daily_carb_limit > 0),
+  meals_per_day    INTEGER NOT NULL DEFAULT 3 CHECK (meals_per_day IN (3, 4)),
+  weekly_budget    NUMERIC(10, 2) NOT NULL DEFAULT 2000 CHECK (weekly_budget > 0)
+);
+
+CREATE TABLE IF NOT EXISTS ingredients (
+  id                SERIAL PRIMARY KEY,
+  name              TEXT NOT NULL UNIQUE,
+  allergens         TEXT[] NOT NULL DEFAULT '{}',
+  composition_known BOOLEAN NOT NULL DEFAULT TRUE,
+  kcal              NUMERIC(7, 2) NOT NULL,
+  protein           NUMERIC(6, 2) NOT NULL,
+  fat               NUMERIC(6, 2) NOT NULL,
+  carbs             NUMERIC(6, 2) NOT NULL,
+  pack_grams        INTEGER NOT NULL CHECK (pack_grams > 0),
+  pack_price        NUMERIC(8, 2) NOT NULL CHECK (pack_price >= 0)
+);
+
+-- Склад складених продуктів (соус, хліб тощо)
+CREATE TABLE IF NOT EXISTS ingredient_parts (
+  parent_id INTEGER NOT NULL REFERENCES ingredients(id) ON DELETE CASCADE,
+  child_id  INTEGER NOT NULL REFERENCES ingredients(id) ON DELETE CASCADE,
+  PRIMARY KEY (parent_id, child_id)
+);
+
+CREATE TABLE IF NOT EXISTS dishes (
+  id         SERIAL PRIMARY KEY,
+  name       TEXT NOT NULL UNIQUE,
+  meal_types TEXT[] NOT NULL,
+  steps      TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS dish_items (
+  dish_id       INTEGER NOT NULL REFERENCES dishes(id) ON DELETE CASCADE,
+  ingredient_id INTEGER NOT NULL REFERENCES ingredients(id),
+  grams         INTEGER NOT NULL CHECK (grams > 0),
+  PRIMARY KEY (dish_id, ingredient_id)
+);
+
+CREATE TABLE IF NOT EXISTS pantry_items (
+  id            SERIAL PRIMARY KEY,
+  user_id       INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  ingredient_id INTEGER NOT NULL REFERENCES ingredients(id),
+  grams         INTEGER NOT NULL CHECK (grams > 0),
+  expires_at    DATE
+);
+
+CREATE TABLE IF NOT EXISTS menus (
+  id         SERIAL PRIMARY KEY,
+  user_id    INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+CREATE TABLE IF NOT EXISTS menu_entries (
+  id      SERIAL PRIMARY KEY,
+  menu_id INTEGER NOT NULL REFERENCES menus(id) ON DELETE CASCADE,
+  day     INTEGER NOT NULL CHECK (day BETWEEN 0 AND 6),
+  slot    TEXT NOT NULL CHECK (slot IN ('breakfast', 'lunch', 'dinner', 'snack')),
+  dish_id INTEGER NOT NULL REFERENCES dishes(id),
+  UNIQUE (menu_id, day, slot)
+);
