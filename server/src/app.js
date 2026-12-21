@@ -4,6 +4,8 @@ import { fileURLToPath } from 'node:url';
 import express from 'express';
 import { requireAuth } from './middleware/auth.js';
 import { authRouter } from './routes/auth.js';
+import { dishesRouter } from './routes/dishes.js';
+import { menuRouter, shoppingRouter } from './routes/menu.js';
 import { pantryRouter } from './routes/pantry.js';
 import { profileRouter } from './routes/profile.js';
 
@@ -24,6 +26,9 @@ export function createApp({ db, jwtSecret } = {}) {
     app.use('/api/auth', authRouter(db, jwtSecret));
     app.use('/api/profile', auth, profileRouter(db));
     app.use('/api/pantry', auth, pantryRouter(db));
+    app.use('/api/dishes', auth, dishesRouter(db));
+    app.use('/api/menu', auth, menuRouter(db));
+    app.use('/api/shopping-list', auth, shoppingRouter(db));
     app.get('/api/ingredients', auth, async (req, res) => {
       const { rows } = await db.query('SELECT id, name FROM ingredients ORDER BY name');
       res.json(rows);

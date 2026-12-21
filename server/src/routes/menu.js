@@ -1,0 +1,170 @@
+import { Router } from 'express';
+import { describeDish, loadCatalog } from '../catalog.js';
+import { buildMenu, replacementProblem } from '../core/planner.js';
+import { shoppingList } from '../core/shopping.js';
+import { HttpError, isIntInRange } from '../validate.js';
+import { loadPantry } from './pantry.js';
+import { loadProfile } from './profile.js';
+
+const SLOT_NAMES = { breakfast: 'сніданку', lunch: 'обіду', dinner: 'вечері', snack: 'перекусу' };
+
+const FAILURES = {
+  no_safe_dish: ({ slot }) => `Немає жодної безпечної страви для ${SLOT_NAMES[slot]}.`,
+  not_enough_dishes: ({ slot }) => `Замало безпечних страв для ${SLOT_NAMES[slot]} на тиждень.`,
+  carb_limit: () => 'Неможливо вкластися в ліміт вуглеводів. Перевірте значення в профілі.',
+  budget: ({ minCost }) =>
+    `Бюджет замалий: найдешевше знайдене меню коштує ${Math.ceil(minCost)} грн.`,
+  slot: () => 'Ця страва не підходить для цього прийому їжі.',
+  unsafe: () => 'Страва містить заборонені для вас продукти.',
+  repeat: () => 'Страва не може повторюватися так часто.',
+  carbs: () => 'З цією стравою перевищується ліміт вуглеводів за день.',
+  over_budget: () => 'З цією стравою меню перевищує бюджет.',
+};
+
+const todayInKyiv = () =>
+  new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Kyiv' }).format(new Date());
+
+async function loadContext(db, userId) {
+  const [catalog, profile, pantry] = await Promise.all([
+    loadCatalog(db),
+    loadProfile(db, userId),
+    loadPantry(db, userId),
+  ]);
+  return { ...catalog, profile, pantry };
+}
+
+/** Останнє меню користувача або null */
+async function loadMenu(db, userId) {
+  const { rows } = await db.query(
+    `SELECT m.id AS "menuId", to_char(m.start_date, 'YYYY-MM-DD') AS "startDate",
+            e.id, e.day, e.slot, e.dish_id AS "dishId"
+     FROM menus m JOIN menu_entries e ON e.menu_id = m.id
+     WHERE m.id = (SELECT max(id) FROM menus WHERE user_id = $1)
+     ORDER BY e.day, array_position(ARRAY['breakfast','lunch','dinner','snack'], e.slot)`,
+    [userId],
+  );
+  return rows.length ? { startDate: rows[0].startDate, entries: rows } : null;
+}
+
+// Профіль міг змінитися після складання меню, тому небезпечні страви не купуємо
+function buildShoppingList(context, menu) {
+  const { dishesById, ingredientsById, profile, pantry } = context;
+  const safe = menu.entries.filter((e) =>
+    describeDish(dishesById.get(e.dishId), ingredientsById, profile.allergens).safe);
+  const list = shoppingList(safe, dishesById, ingredientsById, pantry, menu.startDate);
+
+  return {
+    items: list.items
+      .map((item) => {
+        const { name, packGrams } = ingredientsById.get(item.ingredientId);
+        return { ...item, name, packGrams };
+      })
+      .sort((a, b) => a.name.localeCompare(b.name, 'uk')),
+    total: list.total,
+    skipped: menu.entries.length - safe.length,
+  };
+}
+
+function presentMenu(context, menu) {
+  const { dishesById, ingredientsById, profile } = context;
+  return {
+    startDate: menu.startDate,
+    totalCost: buildShoppingList(context, menu).total,
+    weeklyBudget: profile.weeklyBudget,
+    entries: menu.entries.map(({ id, day, slot, dishId }) => ({
+      id, day, slot,
+      dish: describeDish(dishesById.get(dishId), ingredientsById, profile.allergens),
+    })),
+  };
+}
+
+async function findEntry(db, userId, rawId) {
+  const menu = await loadMenu(db, userId);
+  const index = menu?.entries.findIndex((e) => e.id === Number(rawId)) ?? -1;
+  if (index < 0) throw new HttpError(404, 'Не знайдено');
+  return { menu, index };
+}
+
+const problemFor = (context, menu, index, dish) =>
+  replacementProblem({ ...context, today: menu.startDate }, menu.entries, index, dish);
+
+export function menuRouter(db) {
+  const router = Router();
+
+  router.get('/', async (req, res) => {
+    const menu = await loadMenu(db, req.userId);
+    if (!menu) return res.json({ menu: null });
+    res.json({ menu: presentMenu(await loadContext(db, req.userId), menu) });
+  });
+
+  router.post('/generate', async (req, res) => {
+    const context = await loadContext(db, req.userId);
+    const today = todayInKyiv();
+    const result = buildMenu({
+      ...context, dishes: [...context.dishesById.values()], today,
+    });
+    if (!result.ok) {
+      const { ok, ...failure } = result;
+      return res.status(422).json({ ...failure, error: FAILURES[failure.reason](failure) });
+    }
+
+    // Один запит: меню і всі його страви записуються разом або не записуються зовсім
+    const { rows } = await db.query(
+      `WITH menu AS (
+         INSERT INTO menus (user_id, start_date) VALUES ($1, $2) RETURNING id
+       )
+       INSERT INTO menu_entries (menu_id, day, slot, dish_id)
+       SELECT menu.id, e.day, e.slot, e."dishId"
+       FROM menu, json_to_recordset($3::json) AS e(day int, slot text, "dishId" int)
+       RETURNING menu_id`,
+      [req.userId, today, JSON.stringify(result.entries)],
+    );
+    await db.query('DELETE FROM menus WHERE user_id = $1 AND id < $2', [req.userId, rows[0].menu_id]);
+
+    res.status(201).json({ menu: presentMenu(context, await loadMenu(db, req.userId)) });
+  });
+
+  router.get('/entries/:id/alternatives', async (req, res) => {
+    const { menu, index } = await findEntry(db, req.userId, req.params.id);
+    const context = await loadContext(db, req.userId);
+    const options = [...context.dishesById.values()]
+      .filter((d) => d.id !== menu.entries[index].dishId && !problemFor(context, menu, index, d))
+      .map((d) => describeDish(d, context.ingredientsById, context.profile.allergens))
+      .sort((a, b) => a.name.localeCompare(b.name, 'uk'));
+    res.json(options);
+  });
+
+  router.put('/entries/:id', async (req, res) => {
+    const { menu, index } = await findEntry(db, req.userId, req.params.id);
+    const context = await loadContext(db, req.userId);
+    const dishId = req.body?.dishId;
+    const dish = isIntInRange(dishId, 1, 2147483647) ? context.dishesById.get(dishId) : null;
+    if (!dish) throw new HttpError(400, 'Такої страви немає');
+
+    const problem = problemFor(context, menu, index, dish);
+    if (problem) {
+      const message = FAILURES[problem === 'budget' ? 'over_budget' : problem]();
+      return res.status(422).json({ reason: problem, error: message });
+    }
+
+    await db.query('UPDATE menu_entries SET dish_id = $2 WHERE id = $1', [
+      menu.entries[index].id,
+      dishId,
+    ]);
+    res.json({ menu: presentMenu(context, await loadMenu(db, req.userId)) });
+  });
+
+  return router;
+}
+
+export function shoppingRouter(db) {
+  const router = Router();
+
+  router.get('/', async (req, res) => {
+    const menu = await loadMenu(db, req.userId);
+    if (!menu) return res.json({ items: [], total: 0, skipped: 0 });
+    res.json(buildShoppingList(await loadContext(db, req.userId), menu));
+  });
+
+  return router;
+}

@@ -129,20 +129,46 @@ function greedy(context, pick) {
   return { ok: true, entries };
 }
 
-/** Чи можна поставити страву на місце entries[index] без порушення заборон */
-function canReplace({ carbs, carbLimit }, entries, index, dish) {
+/** Чи порушує заміна entries[index] на dish обмеження повторів або вуглеводів */
+function limitProblem(carbs, carbLimit, entries, index, dish) {
   const { day } = entries[index];
   let repeats = 0;
   let dayCarbs = carbs.get(dish.id);
   for (const [i, entry] of entries.entries()) {
     if (i === index) continue;
     if (entry.dishId === dish.id) {
-      if (entry.day === day) return false;
+      if (entry.day === day) return 'repeat';
       repeats += 1;
     }
     if (entry.day === day) dayCarbs += carbs.get(entry.dishId);
   }
-  return repeats < MAX_REPEATS && dayCarbs <= carbLimit;
+  if (repeats >= MAX_REPEATS) return 'repeat';
+  return dayCarbs > carbLimit ? 'carbs' : null;
+}
+
+const canReplace = ({ carbs, carbLimit }, entries, index, dish) =>
+  limitProblem(carbs, carbLimit, entries, index, dish) === null;
+
+/**
+ * Перевіряє заміну, яку обрав користувач.
+ * @returns {'slot'|'unsafe'|'repeat'|'carbs'|'budget'|null}
+ */
+export function replacementProblem(context, entries, index, dish) {
+  const { dishesById, ingredientsById, profile } = context;
+  if (!dish.mealTypes.includes(entries[index].slot)) return 'slot';
+  if (!checkDish(dish, ingredientsById, profile.allergens).safe) return 'unsafe';
+
+  const carbs = new Map(
+    [...dishesById.values()].map((d) => [d.id, dishNutrition(d, ingredientsById).carbs]),
+  );
+  const limit = profile.dailyCarbLimit ?? Infinity;
+  const problem = limitProblem(carbs, limit, entries, index, dish);
+  if (problem) return problem;
+
+  // Якщо меню вже дорожче за бюджет (змінилась комора), дозволяємо заміни, що не дорожчають
+  const variant = entries.map((e, i) => (i === index ? { ...e, dishId: dish.id } : e));
+  const allowed = Math.max(profile.weeklyBudget, costOf(context, entries));
+  return costOf(context, variant) > allowed ? 'budget' : null;
 }
 
 function* swaps(context, entries) {

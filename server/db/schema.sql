@@ -70,3 +70,6 @@ CREATE TABLE IF NOT EXISTS menu_entries (
   dish_id INTEGER NOT NULL REFERENCES dishes(id),
   UNIQUE (menu_id, day, slot)
 );
+
+-- Перший день меню: від нього рахуються терміни придатності
+ALTER TABLE menus ADD COLUMN IF NOT EXISTS start_date DATE NOT NULL DEFAULT CURRENT_DATE;
