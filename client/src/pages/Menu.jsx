@@ -141,6 +141,7 @@ export default function Menu() {
                   <p className="mb-1 text-sm font-medium">{slotName(entry.slot)}</p>
                   <DishCard
                     dish={entry.dish}
+                    why={entry}
                     action={
                       entry.cooked ? (
                         <p className="py-2 font-medium text-green-800">✓ Приготовано</p>

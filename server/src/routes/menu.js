@@ -6,6 +6,7 @@ import { buildMenu, replacementProblem } from '../core/planner.js';
 import { portionDish } from '../core/portion.js';
 import { bannedIngredients, withoutBanned } from '../core/safety.js';
 import { shoppingList } from '../core/shopping.js';
+import { pantryUsage } from '../core/usage.js';
 import { HttpError, isIntInRange } from '../validate.js';
 import { loadPantry } from './pantry.js';
 import { loadProfile } from './profile.js';
@@ -69,11 +70,13 @@ async function loadMenu(db, userId) {
   return rows.length ? { startDate: rows[0].startDate, entries: rows } : null;
 }
 
-// Профіль міг змінитися після складання меню, тому небезпечні страви не купуємо
+// Профіль міг змінитися після складання меню, тому небезпечні страви не враховуємо
+const safeEntries = ({ dishesById, ingredientsById, profile }, menu) =>
+  menu.entries.filter((e) => describeDish(dishesById.get(e.dishId), ingredientsById, profile).safe);
+
 function buildShoppingList(context, menu) {
-  const { dishesById, ingredientsById, profile, pantry } = context;
-  const safe = menu.entries.filter((e) =>
-    describeDish(dishesById.get(e.dishId), ingredientsById, profile).safe);
+  const { dishesById, ingredientsById, pantry } = context;
+  const safe = safeEntries(context, menu);
   const list = shoppingList(safe, dishesById, ingredientsById, pantry, menu.startDate);
 
   return {
@@ -93,7 +96,11 @@ function buildShoppingList(context, menu) {
 }
 
 function presentMenu(context, menu) {
-  const { dishesById, ingredientsById, profile } = context;
+  const { dishesById, ingredientsById, profile, pantry } = context;
+  const safe = safeEntries(context, menu);
+  const usage = pantryUsage(safe, dishesById, ingredientsById, pantry, menu.startDate);
+  const usageById = new Map(safe.map((e, i) => [e.id, usage[i]]));
+  const names = (ids = []) => ids.map((id) => ingredientsById.get(id).name);
   return {
     startDate: menu.startDate,
     totalCost: buildShoppingList(context, menu).total,
@@ -103,6 +110,8 @@ function presentMenu(context, menu) {
     profileMeals: profile.mealsPerDay,
     entries: menu.entries.map(({ id, day, slot, dishId, cooked }) => ({
       id, day, slot, cooked,
+      atHome: names(usageById.get(id)?.atHome),
+      expiring: names(usageById.get(id)?.expiring),
       dish: describeDish(dishesById.get(dishId), ingredientsById, profile),
     })),
   };

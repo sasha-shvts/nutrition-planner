@@ -10,8 +10,16 @@ function reasonText({ ingredient, allergen }) {
   return `${ingredient}: ${allergenNames[allergen].toLowerCase()}`;
 }
 
+// Один рядок: довгий перелік обрізається, повний видно при наведенні
+function Mark({ label, names, color }) {
+  if (names.length === 0) return null;
+  const text = `${label}: ${names.join(', ').toLocaleLowerCase('uk')}`;
+  return <p className={`truncate ${color}`} title={text}>{text}</p>;
+}
+
 // action: додаткова кнопка під карткою (наприклад, «Замінити»)
-export default function DishCard({ dish, action }) {
+// why: які продукти з комори піде в страву (лише в меню)
+export default function DishCard({ dish, action, why }) {
   const { kcal, protein, fat, carbs } = dish.nutrition;
   const photo = dishPhoto(dish.name);
   const removedText = dish.removed.join(', ').toLocaleLowerCase('uk');
@@ -39,6 +47,14 @@ export default function DishCard({ dish, action }) {
           <span className="rounded-full bg-amber-50 px-3 py-1 text-amber-900">Без: {removedText}</span>
         )}
       </div>
+
+      {/* Місце під два рядки тримаємо завжди, щоб картки лишалися на одному рівні */}
+      {why && (
+        <div className="mt-2 min-h-8 text-xs font-medium">
+          <Mark label="Є вдома" names={why.atHome} color="text-green-800" />
+          <Mark label="Скоро зіпсується" names={why.expiring} color="text-amber-800" />
+        </div>
+      )}
 
       {!dish.safe && (
         <div className="mt-3 rounded-2xl bg-red-50 px-4 py-2 text-sm text-red-800">

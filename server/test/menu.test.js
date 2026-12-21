@@ -316,6 +316,26 @@ describe('«Приготовано»', () => {
   });
 });
 
+describe('«Чому ця страва»', () => {
+  it('показує, які продукти страви вже є вдома і які скоро зіпсуються', async () => {
+    const user = await newUser();
+    const { menu } = (await user.post('/api/menu/generate')).body;
+    const { dish } = menu.entries[0];
+    const [a, b] = dish.items.filter((i) => i.name !== 'Вода');
+    const soon = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Kyiv' })
+      .format(new Date(Date.now() + 86_400_000));
+    for (const [item, expiresAt] of [[a, null], [b, soon]]) {
+      const { rows } = await db.query('SELECT id FROM ingredients WHERE name = $1', [item.name]);
+      await user.post('/api/pantry', { ingredientId: rows[0].id, grams: 5000, expiresAt });
+    }
+
+    const [first] = (await user.get('/api/menu')).body.menu.entries;
+
+    expect(first.atHome).toEqual([a.name]);
+    expect(first.expiring).toEqual([b.name]);
+  });
+});
+
 describe('старе меню', () => {
   it('не рахує продукти, термін яких уже минув', async () => {
     const user = await newUser();
