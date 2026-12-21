@@ -88,7 +88,9 @@ export default function Pantry() {
             value={form.expiresAt}
             onChange={(e) => setForm({ ...form, expiresAt: e.target.value })}
           />
-          <Button type="submit" className="h-fit self-end">Додати</Button>
+          <Button type="submit" style={{ alignSelf: 'end' }}>
+            Додати
+          </Button>
         </form>
       </Card>
 
