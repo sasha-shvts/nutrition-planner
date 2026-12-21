@@ -1,6 +1,7 @@
 export const allergenNames = {
   gluten: 'Глютен',
   lactose: 'Лактоза',
+  milk: 'Молочний білок',
   nuts: 'Горіхи',
   peanuts: 'Арахіс',
   eggs: 'Яйця',
@@ -64,6 +65,18 @@ export function calorieNotice(kcal, norm, meals) {
   if (kcal >= norm * 0.9) return null;
   const advice = meals < 5 ? ' Щоб наблизитися до норми, виберіть у профілі більше прийомів їжі.' : '';
   return `Цього дня ${kcal} ккал, це менше за вашу норму ${norm} ккал. Порції не збільшуються понад подвійні, щоб залишатися реалістичними.${advice}`;
+}
+
+/** Чим меню, складене раніше, уже не відповідає профілю */
+export function menuWarnings({ dailyCarbLimit, profileMeals }, carbs, meals) {
+  const warnings = [];
+  if (dailyCarbLimit !== null && carbs > dailyCarbLimit) {
+    warnings.push(`Цього дня ${carbs} г вуглеводів, а ваш ліміт ${dailyCarbLimit} г. Складіть меню заново.`);
+  }
+  if (profileMeals !== meals) {
+    warnings.push(`У профілі тепер прийомів їжі: ${profileMeals}, а в цьому меню: ${meals}. Складіть меню заново.`);
+  }
+  return warnings;
 }
 
 export function sumNutrition(entries) {

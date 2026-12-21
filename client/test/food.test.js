@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { expiryStatus, filterDishes, searchProducts, calorieNotice } from '../src/food.js';
+import { expiryStatus, filterDishes, searchProducts, calorieNotice, menuWarnings } from '../src/food.js';
 
 describe('expiryStatus', () => {
   const today = '2026-12-21';
@@ -50,5 +50,20 @@ describe('calorieNotice', () => {
   it('пояснює нестачу й радить більше прийомів їжі', () => {
     expect(calorieNotice(1650, 2000, 2)).toMatch(/1650 ккал.*2000.*більше прийомів їжі/);
     expect(calorieNotice(1650, 2000, 5)).not.toMatch(/більше прийомів їжі/);
+  });
+});
+
+describe('menuWarnings', () => {
+  const menu = { dailyCarbLimit: 200, profileMeals: 3 };
+
+  it('мовчить, коли меню відповідає профілю', () => {
+    expect(menuWarnings(menu, 200, 3)).toEqual([]);
+    expect(menuWarnings({ dailyCarbLimit: null, profileMeals: 3 }, 900, 3)).toEqual([]);
+  });
+
+  it('попереджає про перевищення вуглеводів та іншу кількість прийомів їжі', () => {
+    const [carbs, meals] = menuWarnings(menu, 260, 5);
+    expect(carbs).toMatch(/260 г.*200 г/);
+    expect(meals).toMatch(/3.*5/);
   });
 });

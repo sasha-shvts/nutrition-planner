@@ -201,3 +201,48 @@ describe('норма калорій у меню', () => {
     expect(body.menu.dailyKcal).toBe(2400);
   }, 20000);
 });
+
+describe('меню після зміни профілю', () => {
+  const dayKcal = (menu) => menu.entries.filter((e) => e.day === 0)
+    .reduce((sum, e) => sum + e.dish.nutrition.kcal, 0);
+
+  it('порції рахуються за кількістю прийомів їжі в самому меню', async () => {
+    const user = await newUser({ mealsPerDay: 5 });
+    const before = (await user.post('/api/menu/generate')).body.menu;
+
+    await user.put('/api/profile', { ...base, mealsPerDay: 2 });
+    const after = (await user.get('/api/menu')).body.menu;
+
+    expect(dayKcal(after)).toBe(dayKcal(before));
+    expect(after.profileMeals).toBe(2);
+  }, 20000);
+
+  it('повертає поточний ліміт вуглеводів, щоб показати перевищення', async () => {
+    const user = await newUser();
+    await user.post('/api/menu/generate');
+    await user.put('/api/profile', { ...base, dailyCarbLimit: 100 });
+
+    expect((await user.get('/api/menu')).body.menu.dailyCarbLimit).toBe(100);
+  }, 20000);
+});
+
+describe('молочний білок', () => {
+  it('прибирає всі молочні страви, зокрема безлактозні', async () => {
+    const user = await newUser({ allergens: ['milk'] });
+    const { body } = await user.get('/api/dishes');
+    const dairy = /молоко|кефір|йогурт|^сир|твердий сир|пармезан|фета|сметана|вершк|песто/i;
+    const safeDairy = body.filter((d) => d.safe && d.items.some((i) => dairy.test(i.name)));
+
+    expect(safeDairy.map((d) => d.name)).toEqual([]);
+    expect((await user.post('/api/menu/generate')).status).toBe(201);
+  }, 20000);
+
+  it('гречана локшина вважається такою, що містить глютен', async () => {
+    const user = await newUser({ allergens: ['gluten'] });
+    const { body } = await user.get('/api/dishes');
+    const noodles = body.filter((d) => d.items.some((i) => i.name === 'Гречана локшина'));
+
+    expect(noodles.length).toBeGreaterThan(0);
+    for (const d of noodles) expect(d.reasons.map((r) => r.ingredient)).toContain('Гречана локшина');
+  });
+});

@@ -75,7 +75,7 @@ export default function Profile() {
 
       <Card as="fieldset">
         <legend className="float-left w-full font-semibold">Алергени та непереносимості</legend>
-        <div className="clear-left grid grid-cols-2 gap-2 pt-3 sm:grid-cols-4">
+        <div className="clear-left grid grid-cols-2 gap-2 pt-3 sm:grid-cols-3">
           {Object.entries(allergenNames).map(([code, name]) => (
             <label
               key={code}

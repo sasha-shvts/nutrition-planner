@@ -26,7 +26,10 @@ const FAILURES = {
 const todayInKyiv = () =>
   new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Kyiv' }).format(new Date());
 
-async function loadContext(db, userId) {
+// Порції залежать від того, на скільки прийомів їжі складено саме меню
+const mealsIn = (menu) => menu.entries.filter((e) => e.day === 0).length;
+
+async function loadContext(db, userId, menu) {
   const [catalog, profile, pantry] = await Promise.all([
     loadCatalog(db),
     loadProfile(db, userId),
@@ -35,7 +38,10 @@ async function loadContext(db, userId) {
   // Страви з порціями під норму цього користувача
   const portioned = new Map(
     [...catalog.dishesById].map(([id, dish]) =>
-      [id, portionDish(dish, catalog.ingredientsById, profile)]),
+      [id, portionDish(dish, catalog.ingredientsById, {
+        dailyKcal: profile.dailyKcal,
+        mealsPerDay: menu ? mealsIn(menu) : profile.mealsPerDay,
+      })]),
   );
   return { ...catalog, baseDishes: [...catalog.dishesById.values()], dishesById: portioned, profile, pantry };
 }
@@ -83,6 +89,8 @@ function presentMenu(context, menu) {
     totalCost: buildShoppingList(context, menu).total,
     weeklyBudget: profile.weeklyBudget,
     dailyKcal: profile.dailyKcal,
+    dailyCarbLimit: profile.dailyCarbLimit,
+    profileMeals: profile.mealsPerDay,
     entries: menu.entries.map(({ id, day, slot, dishId }) => ({
       id, day, slot,
       dish: describeDish(dishesById.get(dishId), ingredientsById, profile),
@@ -106,7 +114,7 @@ export function menuRouter(db) {
   router.get('/', async (req, res) => {
     const menu = await loadMenu(db, req.userId);
     if (!menu) return res.json({ menu: null });
-    res.json({ menu: presentMenu(await loadContext(db, req.userId), menu) });
+    res.json({ menu: presentMenu(await loadContext(db, req.userId, menu), menu) });
   });
 
   router.post('/generate', async (req, res) => {
@@ -138,7 +146,7 @@ export function menuRouter(db) {
 
   router.get('/entries/:id/alternatives', async (req, res) => {
     const { menu, index } = await findEntry(db, req.userId, req.params.id);
-    const context = await loadContext(db, req.userId);
+    const context = await loadContext(db, req.userId, menu);
     const options = [...context.dishesById.values()]
       .filter((d) => d.id !== menu.entries[index].dishId && !problemFor(context, menu, index, d))
       .map((d) => describeDish(d, context.ingredientsById, context.profile))
@@ -148,7 +156,7 @@ export function menuRouter(db) {
 
   router.put('/entries/:id', async (req, res) => {
     const { menu, index } = await findEntry(db, req.userId, req.params.id);
-    const context = await loadContext(db, req.userId);
+    const context = await loadContext(db, req.userId, menu);
     const dishId = req.body?.dishId;
     const dish = isIntInRange(dishId, 1, 2147483647) ? context.dishesById.get(dishId) : null;
     if (!dish) throw new HttpError(400, 'Такої страви немає');
@@ -175,7 +183,7 @@ export function shoppingRouter(db) {
   router.get('/', async (req, res) => {
     const menu = await loadMenu(db, req.userId);
     if (!menu) return res.json({ items: [], total: 0, skipped: 0 });
-    res.json(buildShoppingList(await loadContext(db, req.userId), menu));
+    res.json(buildShoppingList(await loadContext(db, req.userId, menu), menu));
   });
 
   return router;
