@@ -37,7 +37,7 @@ function expectValid(menu, profile) {
   const uses = new Map();
   for (const entry of menu.entries) {
     const dish = dishesById.get(entry.dishId);
-    expect(dish.mealTypes).toContain(entry.slot);
+    expect(dish.mealTypes).toContain(entry.slot.replace('snack2', 'snack'));
     expect(checkDish(dish, ingredientsById, profile.allergens).safe).toBe(true);
     uses.set(dish.id, (uses.get(dish.id) ?? 0) + 1);
   }
@@ -129,5 +129,45 @@ describe('buildMenu', () => {
       dishesById.get(e.dishId).items.some((x) => x.ingredientId === buckwheat)).length;
 
     expect(uses(buildMenu(input({}, { pantry })))).toBeGreaterThan(uses(buildMenu(input())));
+  });
+
+  // Дні, у які та сама страва стоїть і наступного дня
+  const inARow = (menu) => menu.entries.filter((e) =>
+    menu.entries.some((o) => o.day === e.day + 1 && o.dishId === e.dishId));
+
+  it.each([[2000, 3], [2000, 5]])(
+    'за бюджету %i грн і %i прийомів не ставить страву два дні поспіль',
+    (weeklyBudget, mealsPerDay) => {
+      const data = input({ weeklyBudget, mealsPerDay });
+      const first = buildMenu(data);
+      const second = buildMenu({ ...data, recent: new Set(first.entries.map((e) => e.dishId)) });
+
+      for (const menu of [first, second]) {
+        expectValid(menu, data.profile);
+        expect(inARow(menu)).toEqual([]);
+      }
+    },
+  );
+
+  it.each([[2000, 3], [1500, 3], [2000, 5]])(
+    'за бюджету %i грн і %i прийомів не чергує ті самі страви: кожна не більше 2 разів',
+    (weeklyBudget, mealsPerDay) => {
+      const data = input({ weeklyBudget, mealsPerDay });
+      const first = buildMenu(data);
+      const second = buildMenu({ ...data, recent: new Set(first.entries.map((e) => e.dishId)) });
+
+      for (const menu of [first, second]) {
+        const uses = {};
+        for (const { dishId } of menu.entries) uses[dishId] = (uses[dishId] ?? 0) + 1;
+        expect(Math.max(...Object.values(uses))).toBeLessThanOrEqual(2);
+      }
+    },
+  );
+
+  it('складає меню й тоді, коли без повторів не вкластися в бюджет', () => {
+    const { minCost } = buildMenu(input({ weeklyBudget: 1 }));
+    const data = input({ weeklyBudget: Math.ceil(minCost) });
+
+    expectValid(buildMenu(data), data.profile);
   });
 });

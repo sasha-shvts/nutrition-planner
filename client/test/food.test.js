@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { expiryStatus, filterDishes, searchProducts, calorieNotice, menuWarnings } from '../src/food.js';
+import { expiryStatus, filterDishes, searchProducts, calorieNotice, menuWarnings, repeatNotice } from '../src/food.js';
 
 describe('expiryStatus', () => {
   const today = '2026-12-21';
@@ -65,5 +65,17 @@ describe('menuWarnings', () => {
     const [carbs, meals] = menuWarnings(menu, 260, 5);
     expect(carbs).toMatch(/260 г.*200 г/);
     expect(meals).toMatch(/3.*5/);
+  });
+});
+
+describe('repeatNotice', () => {
+  const entries = (...ids) => ids.map((id) => ({ dish: { id } }));
+
+  it('попереджає, якщо страви в меню повторюються', () => {
+    expect(repeatNotice(entries(1, 2, 1))).toMatch('повторюються');
+  });
+
+  it('мовчить, якщо всі страви різні', () => {
+    expect(repeatNotice(entries(1, 2, 3))).toBeNull();
   });
 });

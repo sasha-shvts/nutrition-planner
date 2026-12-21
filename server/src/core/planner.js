@@ -19,6 +19,12 @@ const SLOTS = {
 // Другий перекус бере страви з тих самих, що й перший
 const mealType = (slot) => (slot === 'snack2' ? 'snack' : slot);
 export const MAX_REPEATS = 3;
+// maxRepeats: скільки разів страва може бути за тиждень; gap: чи забороняти сусідні дні
+const VARIETY_LEVELS = [
+  { maxRepeats: 2, gap: true },
+  { maxRepeats: MAX_REPEATS, gap: true },
+  { maxRepeats: MAX_REPEATS, gap: false },
+];
 const MAX_PASSES = 200;
 
 export function buildMenu(input) {
@@ -49,6 +55,18 @@ export function buildMenu(input) {
     dishesById: new Map(safe.map((d) => [d.id, d])),
   };
 
+  // Від різноманітнішого меню до дешевшого: наступний варіант пробуємо,
+  // лише якщо попередній не складається (зокрема не вкладається в бюджет)
+  let result;
+  for (const variety of VARIETY_LEVELS) {
+    result = planWeek({ ...context, ...variety });
+    if (result.ok) break;
+  }
+  return result;
+}
+
+function planWeek(context) {
+  const { profile } = context;
   // Дві стартові точки: за оцінкою та за ціною (якщо перша не вкладається в бюджет)
   let failure;
   let cheapest = Infinity;
@@ -107,17 +125,19 @@ function cheapestToBuy({ context, options, entries, day, slot }) {
 }
 
 function greedy(context, pick) {
-  const { slots, candidates, carbs, carbLimit, pantry, today, ingredientsById } = context;
+  const { slots, candidates, carbs, carbLimit, pantry, today, ingredientsById, maxRepeats, gap } = context;
   const stock = createStock(pantry, today);
   const uses = new Map();
   const entries = [];
+  let usedYesterday = new Set();
 
   for (let day = 0; day < DAYS; day += 1) {
     let dayCarbs = 0;
     const usedToday = new Set();
     for (const [index, slot] of slots.entries()) {
       const free = (s) => candidates.get(s).filter(
-        (d) => (uses.get(d.id) ?? 0) < MAX_REPEATS && !usedToday.has(d.id),
+        (d) => (uses.get(d.id) ?? 0) < maxRepeats && !usedToday.has(d.id)
+          && !(gap && usedYesterday.has(d.id)),
       );
       // Залишаємо запас вуглеводів на решту прийомів їжі цього дня
       const reserve = slots.slice(index + 1).reduce(
@@ -136,29 +156,32 @@ function greedy(context, pick) {
       usedToday.add(dish.id);
       dayCarbs += carbs.get(dish.id);
     }
+    usedYesterday = usedToday;
   }
   return { ok: true, entries };
 }
 
 /** Чи порушує заміна entries[index] на dish обмеження повторів або вуглеводів */
-function limitProblem(carbs, carbLimit, entries, index, dish) {
+// variety не задано для заміни, яку обирає користувач: тоді діє лише тижнева межа
+function limitProblem(carbs, carbLimit, entries, index, dish, variety) {
+  const { maxRepeats = MAX_REPEATS, gap = false } = variety ?? {};
   const { day } = entries[index];
   let repeats = 0;
   let dayCarbs = carbs.get(dish.id);
   for (const [i, entry] of entries.entries()) {
     if (i === index) continue;
     if (entry.dishId === dish.id) {
-      if (entry.day === day) return 'repeat';
+      if (entry.day === day || (gap && Math.abs(entry.day - day) === 1)) return 'repeat';
       repeats += 1;
     }
     if (entry.day === day) dayCarbs += carbs.get(entry.dishId);
   }
-  if (repeats >= MAX_REPEATS) return 'repeat';
+  if (repeats >= maxRepeats) return 'repeat';
   return dayCarbs > carbLimit ? 'carbs' : null;
 }
 
-const canReplace = ({ carbs, carbLimit }, entries, index, dish) =>
-  limitProblem(carbs, carbLimit, entries, index, dish) === null;
+const canReplace = ({ carbs, carbLimit, maxRepeats, gap }, entries, index, dish) =>
+  limitProblem(carbs, carbLimit, entries, index, dish, { maxRepeats, gap }) === null;
 
 /**
  * Перевіряє заміну, яку обрав користувач.
@@ -199,9 +222,15 @@ function reduceCost(context, start) {
   while (cost > context.profile.weeklyBudget) {
     let next;
     let nextCost = cost;
+    let nextRecent = Infinity;
     for (const variant of swaps(context, entries)) {
       const variantCost = costOf(context, variant);
-      if (variantCost < nextCost) [next, nextCost] = [variant, variantCost];
+      if (variantCost >= cost) continue;
+      // Серед дешевших варіантів спершу ті, де менше страв із попередніх меню
+      const recent = variant.filter((e) => context.recent?.has(e.dishId)).length;
+      if (recent < nextRecent || (recent === nextRecent && variantCost < nextCost)) {
+        [next, nextCost, nextRecent] = [variant, variantCost, recent];
+      }
     }
     if (!next) break;
     [entries, cost] = [next, nextCost];

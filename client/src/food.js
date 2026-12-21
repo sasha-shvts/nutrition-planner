@@ -79,6 +79,14 @@ export function menuWarnings({ dailyCarbLimit, profileMeals }, carbs, meals) {
   return warnings;
 }
 
+/** Пояснення, якщо в меню є повтори страв, інакше null */
+export function repeatNotice(entries) {
+  const unique = new Set(entries.map((e) => e.dish.id));
+  return unique.size < entries.length
+    ? 'Деякі страви в цьому меню повторюються. Зазвичай різноманіття більше, якщо підняти бюджет.'
+    : null;
+}
+
 /** Тиждень для друку: по одному рядку на день */
 export const weekRows = ({ startDate, entries }) =>
   [0, 1, 2, 3, 4, 5, 6].map((day) => {

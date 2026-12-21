@@ -6,7 +6,7 @@ import DishCard from '../components/DishCard.jsx';
 import MenuPrint from '../components/MenuPrint.jsx';
 import Message from '../components/Message.jsx';
 import ReplaceDialog from '../components/ReplaceDialog.jsx';
-import { calorieNotice, dayTitle, menuWarnings, money, shortDay, slotName, startDay, sumNutrition, todayString } from '../food.js';
+import { calorieNotice, dayTitle, menuWarnings, money, repeatNotice, shortDay, slotName, startDay, sumNutrition, todayString } from '../food.js';
 
 export default function Menu() {
   const [menu, setMenu] = useState(undefined);
@@ -77,6 +77,8 @@ export default function Menu() {
             </Button>
           </Card>
         )}
+
+        {menu && <Message type="warning">{repeatNotice(menu.entries)}</Message>}
 
         {menu && (
           <section>
