@@ -246,3 +246,20 @@ describe('молочний білок', () => {
     for (const d of noodles) expect(d.reasons.map((r) => r.ingredient)).toContain('Гречана локшина');
   });
 });
+
+describe('повторне складання меню', () => {
+  const dishIds = (menu) => new Set(menu.entries.map((e) => e.dish.id));
+  const shared = (a, b) => [...dishIds(a)].filter((id) => dishIds(b).has(id)).length / dishIds(b).size;
+
+  it('дає помітно інше меню кілька разів поспіль і не виходить за бюджет', async () => {
+    const user = await newUser({ weeklyBudget: 2000 });
+    const menus = [];
+    for (let i = 0; i < 4; i += 1) menus.push((await user.post('/api/menu/generate')).body.menu);
+
+    for (let i = 1; i < menus.length; i += 1) {
+      expect(menus[i].totalCost).toBeLessThanOrEqual(2000);
+      expect(shared(menus[i - 1], menus[i])).toBeLessThan(0.5);
+    }
+    expect(shared(menus[0], menus[2])).toBeLessThan(0.6);
+  }, 60000);
+});

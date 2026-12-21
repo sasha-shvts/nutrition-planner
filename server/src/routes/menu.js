@@ -120,8 +120,15 @@ export function menuRouter(db) {
   router.post('/generate', async (req, res) => {
     const context = await loadContext(db, req.userId);
     const today = todayInKyiv();
+    // Страви двох останніх меню отримують нижчий пріоритет
+    const previous = await db.query(
+      `SELECT DISTINCT e.dish_id AS "dishId" FROM menu_entries e
+       JOIN menus m ON m.id = e.menu_id WHERE m.user_id = $1`,
+      [req.userId],
+    );
     const result = buildMenu({
       ...context, dishes: context.baseDishes, today,
+      recent: new Set(previous.rows.map((r) => r.dishId)),
     });
     if (!result.ok) {
       const { ok, ...failure } = result;
@@ -139,7 +146,12 @@ export function menuRouter(db) {
        RETURNING menu_id`,
       [req.userId, today, JSON.stringify(result.entries)],
     );
-    await db.query('DELETE FROM menus WHERE user_id = $1 AND id < $2', [req.userId, rows[0].menu_id]);
+    // Зберігаються лише два останні меню
+    await db.query(
+      `DELETE FROM menus WHERE user_id = $1 AND id NOT IN
+         (SELECT id FROM menus WHERE user_id = $1 ORDER BY id DESC LIMIT 2)`,
+      [req.userId],
+    );
 
     res.status(201).json({ menu: presentMenu(context, await loadMenu(db, req.userId)) });
   });

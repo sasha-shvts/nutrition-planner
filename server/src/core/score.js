@@ -4,6 +4,9 @@ import { createStock } from './stock.js';
 
 export const WEIGHTS = { nutrition: 0.35, pantry: 0.3, cost: 0.2, variety: 0.15 };
 
+// Штраф стравам із попередніх меню, щоб нове меню відрізнялося
+export const RECENT_PENALTY = 0.3;
+
 export function scoreDish(dish, context) {
   const { ingredientsById, pantry, profile, timesUsed, today, day = 0 } = context;
   // Планувальник передає вже частково витрачену комору, інакше беремо повну
@@ -36,7 +39,8 @@ export function scoreDish(dish, context) {
     cost: Math.max(0, 1 - missingCost / mealBudget),
     variety: 1 / (1 + timesUsed),
   };
-  const total = Object.entries(WEIGHTS).reduce((sum, [key, w]) => sum + w * parts[key], 0);
+  const weighted = Object.entries(WEIGHTS).reduce((sum, [key, w]) => sum + w * parts[key], 0);
+  const total = weighted - (context.recent?.has(dish.id) ? RECENT_PENALTY : 0);
 
   return { total, ...parts };
 }
