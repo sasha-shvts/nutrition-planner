@@ -7,6 +7,7 @@ import DishCard from '../components/DishCard.jsx';
 import MenuPrint from '../components/MenuPrint.jsx';
 import Message from '../components/Message.jsx';
 import ReplaceDialog from '../components/ReplaceDialog.jsx';
+import WeekSummary from '../components/WeekSummary.jsx';
 import { calorieNotice, cookNotice, dayTitle, menuWarnings, money, repeatNotice, shortDay, slotName, startDay, sumNutrition, todayString } from '../food.js';
 
 export default function Menu() {
@@ -185,6 +186,8 @@ export default function Menu() {
             </div>
           </section>
         )}
+
+        {menu && <WeekSummary menu={menu} />}
 
         {replacing && (
           <ReplaceDialog

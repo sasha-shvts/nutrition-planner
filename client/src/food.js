@@ -149,3 +149,16 @@ export const shortDay = (startDate, day) => {
   const short = { Понеділок: 'Пн', Вівторок: 'Вт', Середа: 'Ср', Четвер: 'Чт', 'Пʼятниця': 'Пт', Субота: 'Сб', Неділя: 'Нд' };
   return { name: short[name], date };
 };
+
+/** Підсумок тижня: калорії по днях, середні за день і верх шкали графіка */
+export function weekSummary({ entries, dailyKcal }) {
+  const days = [0, 1, 2, 3, 4, 5, 6].map((day) => ({
+    day,
+    kcal: sumNutrition(entries.filter((e) => e.day === day)).kcal,
+  }));
+  const week = sumNutrition(entries);
+  const average = Object.fromEntries(
+    Object.entries(week).map(([key, value]) => [key, Math.round(value / 7)]),
+  );
+  return { days, average, scale: Math.max(dailyKcal, ...days.map((d) => d.kcal)) };
+}

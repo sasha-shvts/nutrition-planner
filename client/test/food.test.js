@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { expiryStatus, filterDishes, searchProducts, calorieNotice, menuWarnings, repeatNotice, cookNotice } from '../src/food.js';
+import { expiryStatus, filterDishes, searchProducts, calorieNotice, menuWarnings, repeatNotice, cookNotice, weekSummary } from '../src/food.js';
 
 describe('expiryStatus', () => {
   const today = '2026-12-21';
@@ -100,5 +100,22 @@ describe('filterDishes: прибрані страви', () => {
 
     expect(filterDishes(list, { hiddenOnly: true }).map((d) => d.name)).toEqual(['Борщ']);
     expect(filterDishes(list, {})).toHaveLength(2);
+  });
+});
+
+describe('weekSummary', () => {
+  const entry = (day, kcal) => ({ day, dish: { nutrition: { kcal, protein: 20, fat: 10, carbs: 50 } } });
+  const entries = [0, 1, 2, 3, 4, 5, 6].flatMap((day) => [entry(day, 900), entry(day, day === 6 ? 1600 : 900)]);
+
+  it('рахує калорії по днях і середні значення за день', () => {
+    const summary = weekSummary({ entries, dailyKcal: 2000 });
+
+    expect(summary.days.map((d) => d.kcal)).toEqual([1800, 1800, 1800, 1800, 1800, 1800, 2500]);
+    expect(summary.average).toEqual({ kcal: 1900, protein: 40, fat: 20, carbs: 100 });
+  });
+
+  it('шкала вміщує і норму, і найбільший день', () => {
+    expect(weekSummary({ entries, dailyKcal: 2000 }).scale).toBe(2500);
+    expect(weekSummary({ entries, dailyKcal: 3000 }).scale).toBe(3000);
   });
 });
