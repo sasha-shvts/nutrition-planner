@@ -1,6 +1,7 @@
 import bcrypt from 'bcryptjs';
 import { Router } from 'express';
 import jwt from 'jsonwebtoken';
+import { createLimiter } from '../limiter.js';
 import { check, HttpError } from '../validate.js';
 
 function readCredentials(body) {
@@ -20,6 +21,8 @@ export function authRouter(db, jwtSecret) {
   const router = Router();
   const tokenFor = (userId) => jwt.sign({ userId }, jwtSecret, { expiresIn: '7d' });
 
+  const limiter = createLimiter();
+
   router.post('/register', async (req, res) => {
     const { email, password } = readCredentials(req.body);
     const hash = await bcrypt.hash(password, 10);
@@ -36,10 +39,15 @@ export function authRouter(db, jwtSecret) {
 
   router.post('/login', async (req, res) => {
     const { email, password } = readCredentials(req.body);
+    // Спроба рахується до перевірки пароля, щоб паралельні запити не обійшли ліміт
+    const key = `${req.ip} ${email}`;
+    const wait = limiter.hit(key);
+    if (wait) throw new HttpError(429, `Забагато спроб входу. Спробуйте через ${wait} хв.`);
     const { rows } = await db.query('SELECT id, password_hash FROM users WHERE email = $1', [email]);
     const valid = rows.length > 0 && (await bcrypt.compare(password, rows[0].password_hash));
     if (!valid) throw new HttpError(401, 'Неправильна пошта або пароль');
 
+    limiter.reset(key);
     res.json({ token: tokenFor(rows[0].id) });
   });
 

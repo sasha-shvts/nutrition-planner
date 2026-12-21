@@ -15,6 +15,8 @@ const clientDir = path.resolve(currentDir, '../../client/dist');
 export function createApp({ db, jwtSecret } = {}) {
   const app = express();
   app.use(express.json());
+  // На хостингу перед сервером стоїть проксі: тоді адресу відвідувача беремо з його заголовка
+  if (process.env.TRUST_PROXY) app.set('trust proxy', Number(process.env.TRUST_PROXY));
 
   app.get('/api/health', (req, res) => {
     res.json({ status: 'ok' });
